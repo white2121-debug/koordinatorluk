@@ -240,6 +240,8 @@ h1.buyuk{font-size:31px;font-weight:750;letter-spacing:-.025em}
 .rz{font-size:11.5px;padding:2.5px 8px;letter-spacing:0}
 .rz.koyu{background:var(--bad-strong);color:#fff}
 .yildiz,.kbtn.yildizbtn.on{color:var(--yildiz)}
+.rz.gecmis{background:var(--g2-bg);color:var(--g2);border:1px solid color-mix(in srgb,var(--g2) 30%,transparent)}
+.ogr.gecmisbas{background:var(--soft)}
 .yuv{width:42px;height:42px;background:var(--accent-soft);color:var(--accent);transition:transform .12s}
 .yuv:active{transform:scale(.92)}
 .yuv.wa{background:var(--wa-soft)}
@@ -338,6 +340,8 @@ try { D = JSON.parse(localStorage.getItem(ANAHTAR)); } catch (e) { D = null; }
 if (!D || !Array.isArray(D.isletmeler)) D = bosVeri();
 D.ayar = Object.assign(bosVeri().ayar, D.ayar || {});
 if (!Array.isArray(D.ayar.koordlar)) D.ayar.koordlar = D.ayar.koord ? [D.ayar.koord] : [];
+// aktif öğretim yılı takvimle kendiliğinden ilerler (Ayarlar'dan bilerek başka yıl seçilmediyse)
+if (!D.ayar.yilSabit && D.ayar.yil !== okulYili()) { D.ayar.yil = okulYili(); try { localStorage.setItem(ANAHTAR, JSON.stringify(D)); } catch (e) {} }
 function kaydet() {
   D.ayar.degisti = new Date().toISOString();
   try { localStorage.setItem(ANAHTAR, JSON.stringify(D)); } catch (e) { alert('Kaydedilemedi: cihaz hafızası dolu olabilir. Lütfen yedek alın.'); }
@@ -759,7 +763,8 @@ function islKart(x) {
   if (x.dolu && (x.durum || 'aktif') === 'aktif') rz.push(h('span', { class: 'rz info' }, 'İstiyor ama dolu'));
   if (x.cinsiyet) rz.push(h('span', { class: 'rz info' }, CINS[x.cinsiyet]));
   yer.forEach(y => rz.push(h('span', { class: 'rz ' + (y.durum === 'fesih' ? 'bad' : 'ok') }, `${y.tur ? TUR[y.tur] + ': ' : ''}${y.ogrenci || 'öğrenci'}${y.durum === 'fesih' ? ' (fesih)' : ''}`)));
-  if (!yer.length && (islYer(x.id).length || x.oncekiOgr)) rz.push(h('span', { class: 'rz' }, 'Öğrencimiz çalıştı'));
+  // geçmiş yıllar: isim yok, yalnızca kısa not (kart kalabalıklaşmasın)
+  if (x.oncekiOgr || islYer(x.id).some(y => y.yil !== D.ayar.yil)) rz.push(h('span', { class: 'rz gecmis' }, '↺ Önceden çalıştı'));
   if ((x.durum || 'aktif') !== 'aktif') rz.push(h('span', { class: 'rz' }, DURUM[x.durum]));
   const gr = islGrup(x);
   const koordlar = [...new Set(yer.filter(y => y.durum !== 'fesih').map(y => y.koord).filter(Boolean))];
@@ -927,9 +932,26 @@ function islDetay(ana, ust, x) {
   const L = islYer(x.id).sort((a, b) => sirala(b.yil, a.yil) || sirala(a.ogrenci, b.ogrenci));
   ana.append(h('div', { class: 'grup' }, 'Öğrencilerimiz', h('button', { onclick: () => git('#/o/yeni/' + x.id) }, '+ Öğrenci ekle')));
   const k = h('div', { class: 'kart' });
-  L.forEach(y => k.append(ogrSatir(y, false)));
-  if (x.oncekiOgr) k.append(h('div', { class: 'ogr', style: { cursor: 'default' } }, h('div', { class: 'g' }, h('div', {}, x.oncekiOgr), h('div', { class: 'alt' }, 'Daha önce (yılı bilinmiyor)'))));
-  if (!L.length && !x.oncekiOgr) k.append(h('div', { class: 'ogr', style: { cursor: 'default' } }, h('span', { class: 'muted' }, 'Bu işletmede henüz öğrencimiz yok.')));
+  // bu yılın öğrencileri açık; geçmiş yıllar katlanır başlık altında (kalabalık olmasın)
+  const buYil = L.filter(y => y.yil === D.ayar.yil), gecmis = L.filter(y => y.yil !== D.ayar.yil);
+  buYil.forEach(y => k.append(ogrSatir(y, false)));
+  if (!buYil.length) k.append(h('div', { class: 'ogr', style: { cursor: 'default' } }, h('span', { class: 'muted' }, `${D.ayar.yil} için öğrencimiz yok.`)));
+  const gN = gecmis.length + (x.oncekiOgr ? 1 : 0);
+  if (gN) {
+    const acik = !!D.ayar.gecmisAcik;
+    k.append(h('div', { class: 'ogr gecmisbas', onclick: () => { D.ayar.gecmisAcik = !acik; kaydet(); ciz(); } },
+      h('div', { class: 'g' }, h('div', { style: { fontWeight: 600 } }, `Geçmiş yıllarda çalışanlar (${gN})`), h('div', { class: 'alt' }, acik ? 'Gizlemek için dokunun' : 'Görmek için dokunun')),
+      h('span', { class: 'ok-sag', html: IK.ok, style: { transform: acik ? 'rotate(90deg)' : 'none', transition: 'transform .15s' } })));
+    if (acik) {
+      gecmis.forEach(y => k.append(ogrSatir(y, false)));
+      if (x.oncekiOgr) k.append(h('div', { class: 'ogr gr-once', onclick: () => secimSheet(x.oncekiOgr, [['duzenle', 'Düzenle', 'İşletme düzenleme sayfasında değiştirin'], ['sil', 'Bu kaydı sil', 'Yılı bilinmeyen eski öğrenci notu kaldırılır']], '', v => {
+          if (v === 'duzenle') return git('#/i/' + x.id + '/duzenle');
+          sor('Bu kayıt silinsin mi?', x.oncekiOgr, [{ t: 'Sil', deger: 'sil', sinif: 'tehlike' }, { t: 'Vazgeç', deger: null }]).then(s => { if (s !== 'sil') return; x.oncekiOgr = ''; kaydet(); toast('Silindi'); ciz(); });
+        }) },
+        h('div', { class: 'g' }, h('div', { style: { fontWeight: 600 } }, x.oncekiOgr), h('div', { class: 'alt' }, 'Daha önce (yılı bilinmiyor) · düzenlemek/silmek için dokunun')),
+        h('span', { class: 'ok-sag', html: IK.ok })));
+    }
+  }
   ana.append(k);
 }
 function secimSheet(baslik, ops, mevcut, cb) { // ops: [[değer, etiket, açıklama?]]
@@ -940,7 +962,7 @@ function secimSheet(baslik, ops, mevcut, cb) { // ops: [[değer, etiket, açıkl
 function ogrSatir(y, islGoster) {
   const x = islBul(y.isletme);
   const durumRz = y.durum === 'fesih' ? h('span', { class: 'rz bad' }, 'Fesih' + (y.fesihTarih ? ' ' + tarihTR(y.fesihTarih) : '')) : y.durum === 'tamam' ? h('span', { class: 'rz info' }, 'Tamamlandı') : null;
-  const eksik = y.durum !== 'fesih' && (!y.sozlesme || !y.sgk || !x);
+  const eksik = (y.durum || 'devam') === 'devam' && (!y.sozlesme || !y.sgk || !x); // tamamlanan/feshedilen için eksik uyarısı gösterilmez
   const gr = y.durum === 'fesih' ? 'fesih' : y.durum === 'tamam' ? 'once' : 'buyil';
   return h('div', { class: 'ogr gr-' + gr, onclick: () => git('#/o/' + y.id) },
     h('div', { class: 'g' },
@@ -1021,10 +1043,13 @@ function islDuzenle(ana, ust, x) {
 }
 
 /* =================== ÖĞRENCİLER =================== */
-const OF = Object.assign({ q: '', tur: '', durum: '', koord: '' }, (() => { try { return JSON.parse(sessionStorage.getItem('ofiltre')) || {}; } catch (e) { return {}; } })());
+const OF = Object.assign({ q: '', tur: '', durum: '', koord: '', yil: '' }, (() => { try { return JSON.parse(sessionStorage.getItem('ofiltre')) || {}; } catch (e) { return {}; } })());
 function ogrListe(ana, ust) {
   const ara = h('input', { type: 'search', placeholder: 'Öğrenci, sınıf, işletme…', value: OF.q, oninput: e => { OF.q = e.target.value; kay(); liste(); } });
-  const yilSel = h('select', { style: { border: 0, background: 'var(--soft)', borderRadius: '9px', padding: '6px 8px', fontWeight: 600 }, onchange: e => { D.ayar.yil = e.target.value; kaydet(); ciz(); } }, yillar().map(y => h('option', { value: y, selected: y === D.ayar.yil }, y)));
+  // buradaki yıl yalnızca bu listeyi gösterir; uygulamanın aktif yılını değiştirmez
+  if (!yillar().includes(OF.yil)) OF.yil = '';
+  const GY = OF.yil || D.ayar.yil;
+  const yilSel = h('select', { style: { border: 0, background: 'var(--soft)', borderRadius: '9px', padding: '6px 8px', fontWeight: 600 }, onchange: e => { OF.yil = e.target.value === D.ayar.yil ? '' : e.target.value; kay(); ciz(); } }, yillar().map(y => h('option', { value: y, selected: y === GY }, y)));
   const cip = h('div', { class: 'ciplar' });
   ust.append(h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, h('h1', { class: 'buyuk', style: { flex: 1 } }, 'Öğrenciler'), yilSel), h('label', { class: 'ara' }, ik('ara'), ara), cip);
   document.body.append(h('button', { class: 'fab', 'aria-label': 'Öğrenci ekle', onclick: () => git('#/o/yeni'), html: IK.arti }));
@@ -1036,11 +1061,11 @@ function ogrListe(ana, ust) {
     const c = (t, key, v) => cip.append(h('button', { class: 'cip' + (OF[key] === v ? ' on' : ''), onclick: () => { OF[key] = OF[key] === v ? '' : v; kay(); cipCiz(); liste(); } }, t));
     c('Örgün', 'tur', 'orgun'); c('MESEM', 'tur', 'mesem'); c('Türü girilmemiş', 'tur', 'bos');
     c('Devam eden', 'durum', 'devam'); c('Feshedilen', 'durum', 'fesih'); c('Tamamlanan', 'durum', 'tamam'); c('Eksik takip', 'durum', 'eksik'); c('İşletmesiz', 'durum', 'islsiz');
-    const kL = [...new Set([...D.ayar.koordlar, ...D.yerlesim.filter(y => y.yil === D.ayar.yil).map(y => y.koord).filter(Boolean)])].sort(sirala);
+    const kL = [...new Set([...D.ayar.koordlar, ...D.yerlesim.filter(y => y.yil === GY).map(y => y.koord).filter(Boolean)])].sort(sirala);
     if (kL.length > 1) kL.forEach(k => c('👤 ' + k, 'koord', k));
   };
   const liste = () => {
-    const T = D.yerlesim.filter(y => y.yil === D.ayar.yil);
+    const T = D.yerlesim.filter(y => y.yil === GY);
     const L = T.filter(y => {
       if (OF.tur === 'bos' ? y.tur : OF.tur && y.tur !== OF.tur) return false;
       if (OF.koord && y.koord !== OF.koord) return false;
@@ -1054,7 +1079,7 @@ function ogrListe(ana, ust) {
     ozet.innerHTML = ''; k.innerHTML = '';
     const n = s => T.filter(s).length;
     ozet.append(h('span', {}, `${T.length} öğrenci · ${n(y => y.tur === 'orgun')} örgün · ${n(y => y.tur === 'mesem')} MESEM · ${n(y => y.durum === 'fesih')} fesih`));
-    if (!L.length) { k.append(h('div', { class: 'bos' }, T.length ? 'Bu filtreye uyan öğrenci yok.' : `${D.ayar.yil} için henüz öğrenci yok. + ile ekleyin.`)); return; }
+    if (!L.length) { k.append(h('div', { class: 'bos' }, T.length ? 'Bu filtreye uyan öğrenci yok.' : `${GY} için henüz öğrenci yok. + ile ekleyin.`)); return; }
     L.forEach(y => k.append(ogrSatir(y, true)));
   };
   cipCiz(); liste();
@@ -1136,7 +1161,7 @@ const rehberBtn = cb => h('div', { class: 'rehber' }, h('button', { type: 'butto
 
 function yerDuzenle(ana, ust, y, islId) {
   const yeni = !y;
-  const d = yeni ? { yil: D.ayar.yil, ogrenci: '', sinif: '', tel: '', tur: '', isletme: islId || '', koord: D.ayar.koord || '', bas: '', sozlesme: false, sgk: false, durum: 'devam', fesihTarih: '', fesihNeden: '', not: '' } : kopya(y);
+  const d = yeni ? { yil: (!islId && OF.yil) || D.ayar.yil, ogrenci: '', sinif: '', tel: '', tur: '', isletme: islId || '', koord: D.ayar.koord || '', bas: '', sozlesme: false, sgk: false, durum: 'devam', fesihTarih: '', fesihNeden: '', not: '' } : kopya(y);
   d.bas = tarihISO(d.bas);
   const kaydetB = () => {
     if (!String(d.ogrenci || '').trim() && !d.isletme) { toast('Öğrenci adını yazın'); return; }
@@ -1440,7 +1465,7 @@ function ayarlar(ana, ust) {
   ana.append(
     h('div', { class: 'grup' }, 'Genel'),
     h('div', { class: 'kart form' },
-      fs('Aktif öğretim yılı', h('select', { onchange: e => { D.ayar.yil = e.target.value; kaydet(); } }, yillar().map(y => h('option', { value: y, selected: y === D.ayar.yil }, y)))),
+      fs('Aktif öğretim yılı', h('select', { onchange: e => { D.ayar.yil = e.target.value; D.ayar.yilSabit = D.ayar.yil !== okulYili(); kaydet(); } }, yillar().map(y => h('option', { value: y, selected: y === D.ayar.yil }, y)))),
       fs('Şehir (adresle harita aramasında kullanılır)', h('input', { type: 'text', value: D.ayar.sehir, oninput: e => { D.ayar.sehir = e.target.value; kaydet(); } }))),
     h('div', { class: 'grup' }, 'Koordinatör öğretmenler'),
     (() => {
