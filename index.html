@@ -70,10 +70,14 @@ h1.buyuk{font-size:30px;line-height:1.15;margin:4px 0 8px;letter-spacing:-.02em}
 .isl{display:flex;gap:8px;padding:12px 10px 12px 14px;align-items:center;cursor:pointer}
 .isl .g{flex:1;min-width:0}
 .isl .ad{font-weight:650;font-size:16px;line-height:1.25}
-.isl{position:relative}
+.isl{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.cip{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .isl .koet{position:absolute;top:8px;right:12px;font-size:11.5px;font-weight:600;color:var(--muted);max-width:44%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .isl.koordlu{padding-top:24px}
 .rz.koyu{background:var(--bad-strong);color:#fff}
+.yildiz{color:#d49a1e}
+.kbtn.yildizbtn{font-size:24px;line-height:1;padding:2px 8px;color:var(--muted);font-weight:400}
+.kbtn.yildizbtn.on{color:#d49a1e}
 .rz.bad{font-weight:700}
 .st.tikla{cursor:pointer}
 .st.tikla .d{display:flex;align-items:center;gap:8px}
@@ -480,9 +484,13 @@ function navBar(ust, { geriT, geriHref, bas, sag }) {
 }
 
 /* =================== İŞLETMELER LİSTESİ =================== */
-const F = Object.assign({ q: '', tur: '', ilce: '', semt: '', cins: '', usta: '', ogr: '', ogrTur: '', durum: '', sira: 'az' }, (() => { try { return JSON.parse(sessionStorage.getItem('filtre')) || {}; } catch (e) { return {}; } })());
+// stajyer durumu üç seçenekli: istiyor / istiyor ama dolu (öğrencimiz çalışıyor) / bu yıl istemiyor
+const STAJ = { istiyor: 'İstiyor', dolu: 'İstiyor ama dolu', istemiyor: 'Bu yıl istemiyor' };
+const stajDurum = x => x.istedi ? 'istiyor' : x.dolu ? 'dolu' : 'istemiyor';
+function stajAyarla(x, s) { x.istedi = s === 'istiyor'; x.dolu = s === 'dolu'; }
+const F = Object.assign({ q: '', tur: '', ilce: '', semt: '', cins: '', usta: '', ogr: '', ogrTur: '', durum: '', yildiz: '', sira: 'az' }, (() => { try { return JSON.parse(sessionStorage.getItem('filtre')) || {}; } catch (e) { return {}; } })());
 const fKaydet = () => sessionStorage.setItem('filtre', JSON.stringify(F));
-const FILTRE_ALAN = ['tur', 'ilce', 'semt', 'cins', 'usta', 'ogr', 'ogrTur', 'durum'];
+const FILTRE_ALAN = ['tur', 'ilce', 'semt', 'cins', 'usta', 'ogr', 'ogrTur', 'durum', 'yildiz'];
 function uygunMu(x, haric) {
   const f = k => k !== haric && F[k];
   if (f('ilce') && (x.ilce || '∅') !== F.ilce) return false;
@@ -500,7 +508,8 @@ function uygunMu(x, haric) {
   if (f('tur')) {
     const aktif = (x.durum || 'aktif') === 'aktif';
     if (F.tur === 'istedi' && !(x.istedi && aktif)) return false;
-    if (F.tur === 'istemiyor' && x.istedi) return false;
+    if (F.tur === 'istemiyor' && stajDurum(x) !== 'istemiyor') return false;
+    if (F.tur === 'dolu' && !x.dolu) return false;
     if (F.tur === 'potansiyel' && !x.potansiyel) return false;
     if (F.tur === 'bos' && !(x.istedi && aktif && ogrDurum(x) !== 'buyil')) return false;
   }
@@ -512,6 +521,7 @@ function uygunMu(x, haric) {
     if (F.ogr === 'fesih' && !islYer(x.id).some(y => y.durum === 'fesih')) return false;
   }
   if (f('ogrTur') && !islYer(x.id).some(y => y.tur === F.ogrTur)) return false;
+  if (f('yildiz') && !x.oncelik) return false;
   if (haric !== 'q' && F.q) {
     const t = fold([x.ad, x.yetkili, x.tel, x.tel2, x.adres, x.ilce, x.semt, x.notlar, x.ustaAd, x.istenen, x.bolum, x.oncekiOgr, islYer(x.id).map(y => y.ogrenci).join(' ')].join(' '));
     const tr = telRakam(F.q);
@@ -520,8 +530,8 @@ function uygunMu(x, haric) {
   return true;
 }
 function filtrele() {
-  return D.isletmeler.filter(x => uygunMu(x)).sort((a, b) =>
-    F.sira === 'za' ? sirala(b.ad, a.ad) : F.sira === 'ilce' ? (sirala(a.ilce || 'ö', b.ilce || 'ö') || sirala(a.semt || 'ö', b.semt || 'ö') || sirala(a.ad, b.ad)) : sirala(a.ad, b.ad));
+  return D.isletmeler.filter(x => uygunMu(x)).sort((a, b) => ((b.oncelik ? 1 : 0) - (a.oncelik ? 1 : 0)) || // öncelikliler (★) her zaman en üstte
+    (F.sira === 'za' ? sirala(b.ad, a.ad) : F.sira === 'ilce' ? (sirala(a.ilce || 'ö', b.ilce || 'ö') || sirala(a.semt || 'ö', b.semt || 'ö') || sirala(a.ad, b.ad)) : sirala(a.ad, b.ad)));
 }
 function ustaRozet(u) {
   u = u || 'bilinmiyor';
@@ -531,13 +541,14 @@ function ustaRozet(u) {
 
 /* ---- hızlı filtre çipleri: sırası ve görünürlüğü ayarlanabilir ---- */
 const HIZLI = {
-  istedi: ['Stajyer istiyor', 'tur', 'istedi'], bos: ['İsteyip öğrencimiz olmayan', 'tur', 'bos'],
+  yildiz: ['★ Öncelikli', 'yildiz', '1'],
+  istedi: ['Stajyer istiyor', 'tur', 'istedi'], dolu: ['İstiyor ama dolu', 'tur', 'dolu'], bos: ['İsteyip öğrencimiz olmayan', 'tur', 'bos'],
   kiz: ['Kız alır', 'cins', 'kiz'], erkek: ['Erkek alır', 'cins', 'erkek'],
   usta: ['Usta öğretici var', 'usta', 'var'], ustayok: ['Usta öğretici yok', 'usta', 'yok'], ustabil: ['Usta öğr. belirsiz', 'usta', 'bilinmiyor'],
   buyil: [null, 'ogr', 'buyil'], calisti: ['Öğrencimiz çalıştı', 'ogr', 'calisti'],
   mesem: ['MESEM', 'ogrTur', 'mesem'], orgun: ['Örgün', 'ogrTur', 'orgun'], fesih: ['Fesih olan', 'ogr', 'fesih'], pasif: ['Pasif', 'durum', 'pasif']
 };
-const HIZLI_VARSAYILAN = ['istedi', 'kiz', 'erkek', 'usta', 'ustayok', 'buyil', 'mesem', 'orgun', 'fesih'];
+const HIZLI_VARSAYILAN = ['yildiz', 'istedi', 'kiz', 'erkek', 'usta', 'ustayok', 'buyil', 'mesem', 'orgun', 'fesih', 'dolu'];
 const hizliAd = k => HIZLI[k][0] || `${D.ayar.yil.slice(2, 4)}-${D.ayar.yil.slice(7)} öğrencimiz var`;
 function hizliSira() { // [{k, acik}] — kayıtlı sıra + sonradan eklenen çipler
   const S = Array.isArray(D.ayar.cipSira) ? D.ayar.cipSira.filter(k => HIZLI[k]) : HIZLI_VARSAYILAN.concat(Object.keys(HIZLI).filter(k => !HIZLI_VARSAYILAN.includes(k)));
@@ -641,7 +652,6 @@ function islListe(ana, ust) {
     k(I.filter(x => ogrDurum(x) === 'buyil').length, `${D.ayar.yil} öğrencili`, 'ogr', 'buyil');
     k(I.filter(x => x.usta === 'var').length, 'usta öğretici', 'usta', 'var');
   };
-  let sinir = 60;
   const listeCiz = () => {
     const L = filtrele(); liste.innerHTML = ''; sayac.innerHTML = '';
     const nf = FILTRE_ALAN.filter(k => F[k]).length + (F.q ? 1 : 0);
@@ -649,8 +659,12 @@ function islListe(ana, ust) {
       nf ? h('button', { onclick: () => { FILTRE_ALAN.forEach(k => F[k] = ''); F.q = ''; ara.value = ''; fKaydet(); cipCiz(); istatCiz(); listeCiz(); } }, 'Filtreleri temizle') : null,
       nf && L.length ? h('button', { style: { marginLeft: 'auto' }, onclick: () => topluGonder(L) }, `Bu ${L.length} işletmeyi gönder`) : null);
     if (!L.length) { liste.append(h('div', { class: 'bos' }, 'Bu filtreye uyan işletme yok.')); return; }
-    L.slice(0, sinir).forEach(x => liste.append(islKart(x)));
-    if (L.length > sinir) liste.append(h('button', { class: 'btn tam', onclick: () => { sinir += 100; listeCiz(); } }, `Devamını göster (${L.length - sinir})`));
+    // tüm liste tek seferde (kesintisiz kaydırma); öncelikliler başta, ayrı başlıkla
+    const yz = L.filter(x => x.oncelik), dg = L.filter(x => !x.oncelik);
+    if (yz.length && dg.length) liste.append(h('div', { class: 'grup', style: { margin: '4px 6px 0' } }, `★ Öncelikli (${yz.length})`));
+    yz.forEach(x => liste.append(islKart(x)));
+    if (yz.length && dg.length) liste.append(h('div', { class: 'grup', style: { margin: '10px 6px 0' } }, `Diğer işletmeler (${dg.length})`));
+    dg.forEach(x => liste.append(islKart(x)));
   };
   cipCiz(); istatCiz(); listeCiz();
 }
@@ -671,21 +685,29 @@ function islKart(x) {
   const tl = telLink(x.tel), c = cep(x.tel);
   const rz = [ustaRozet(x.usta)];
   if (x.istedi && (x.durum || 'aktif') === 'aktif') rz.push(h('span', { class: 'rz acc' }, 'Stajyer istiyor'));
+  if (x.dolu && (x.durum || 'aktif') === 'aktif') rz.push(h('span', { class: 'rz info' }, 'İstiyor ama dolu'));
   if (x.cinsiyet) rz.push(h('span', { class: 'rz info' }, CINS[x.cinsiyet]));
   yer.forEach(y => rz.push(h('span', { class: 'rz ' + (y.durum === 'fesih' ? 'bad' : 'ok') }, `${y.tur ? TUR[y.tur] + ': ' : ''}${y.ogrenci || 'öğrenci'}${y.durum === 'fesih' ? ' (fesih)' : ''}`)));
   if (!yer.length && (islYer(x.id).length || x.oncekiOgr)) rz.push(h('span', { class: 'rz' }, 'Öğrencimiz çalıştı'));
   if ((x.durum || 'aktif') !== 'aktif') rz.push(h('span', { class: 'rz' }, DURUM[x.durum]));
   const gr = islGrup(x);
   const koordlar = [...new Set(yer.filter(y => y.durum !== 'fesih').map(y => y.koord).filter(Boolean))];
-  return h('div', { class: 'kart isl' + (gr ? ' gr-' + gr : '') + (koordlar.length ? ' koordlu' : '') + ((x.durum || 'aktif') !== 'aktif' ? ' soluk' : ''), onclick: () => git('#/i/' + x.id) },
+  const kart = h('div', { class: 'kart isl' + (gr ? ' gr-' + gr : '') + (koordlar.length ? ' koordlu' : '') + ((x.durum || 'aktif') !== 'aktif' ? ' soluk' : ''), onclick: () => git('#/i/' + x.id) },
     koordlar.length ? h('div', { class: 'koet', title: 'Koordinatör öğretmen' }, '👤 ' + koordlar.join(', ')) : null,
     h('div', { class: 'g' },
-      h('div', { class: 'ad' }, x.ad),
+      h('div', { class: 'ad' }, x.oncelik ? h('span', { class: 'yildiz', 'aria-label': 'Öncelikli' }, '★ ') : null, x.ad),
       h('div', { class: 'alt' }, [x.yetkili && x.yetkili !== x.ad ? x.yetkili : '', [x.semt, x.ilce].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || x.tel || '—'),
       h('div', { class: 'rozetler' }, rz)),
     h('div', { class: 'hizli', onclick: e => e.stopPropagation() },
       tl ? h('a', { class: 'yuv', href: tl, 'aria-label': 'Ara', html: IK.tel, style: { color: 'var(--accent)' } }) : null,
       c ? h('button', { class: 'yuv', 'aria-label': 'WhatsApp', html: IK.wa, onclick: () => waAc(c) }) : null));
+  uzunBasma(kart, () => yildizDegistir(x)); // karta basılı tutunca öncelik (★) açılır/kapanır
+  return kart;
+}
+function yildizDegistir(x, sonra) {
+  x.oncelik = !x.oncelik; kaydet();
+  toast(x.oncelik ? `★ ${x.ad} öncelikli listeye alındı` : `${x.ad} öncelikli listeden çıkarıldı`);
+  if (sonra) sonra(); else ciz();
 }
 function filtreSheet() {
   sheet('Filtrele', (ic, kapat) => {
@@ -698,7 +720,8 @@ function filtreSheet() {
         h('select', { onchange: e => { F[k] = e.target.value; if (k === 'ilce') F.semt = ''; fKaydet(); ciz2(); } },
           h('option', { value: '' }, 'Tümü'), ops.map(([v, t]) => h('option', { value: v, selected: F[k] === v }, `${t} (${say(k, v)})`))));
       govde.append(h('div', { class: 'kart form' },
-        sel('Göster', 'tur', [['istedi', 'Stajyer isteyenler'], ['bos', `Stajyer isteyip ${D.ayar.yil}'de öğrencimiz olmayanlar`], ['istemiyor', 'Stajyer istemeyen / bilinmeyen'], ['potansiyel', 'Potansiyel işletmeler']]),
+        sel('Göster', 'tur', [['istedi', 'Stajyer isteyenler'], ['bos', `Stajyer isteyip ${D.ayar.yil}'de öğrencimiz olmayanlar`], ['dolu', 'İstiyor ama dolu (öğrencimiz çalışıyor)'], ['istemiyor', 'Bu yıl istemeyenler'], ['potansiyel', 'Potansiyel işletmeler']]),
+        sel('Öncelik', 'yildiz', [['1', '★ Yalnız öncelikliler']]),
         sel('İlçe', 'ilce', deg('ilce', 'ilce').map(v => [v, v === '∅' ? '(boş)' : v])),
         sel('Semt', 'semt', deg('semt', 'semt').map(v => [v, v === '∅' ? '(boş)' : v])),
         sel('İstediği stajyer', 'cins', [['kiz', 'Kız alır (kız + farketmez)'], ['erkek', 'Erkek alır (erkek + farketmez)'], ['yalniz-kiz', 'Yalnız kız'], ['yalniz-erkek', 'Yalnız erkek'], ['bos', 'Belirtilmemiş']]),
@@ -788,11 +811,14 @@ function haritaSheet(x) {
 /* =================== İŞLETME DETAY =================== */
 function islDetay(ana, ust, x) {
   if (!x) { navBar(ust, { geriT: 'İşletmeler', geriHref: '#/' }); ana.append(h('div', { class: 'bos' }, 'İşletme bulunamadı.')); return; }
-  navBar(ust, { geriT: 'İşletmeler', geriHref: '#/', sag: h('button', { class: 'kbtn', onclick: () => git(`#/i/${x.id}/duzenle`) }, 'Düzenle') });
+  navBar(ust, { geriT: 'İşletmeler', geriHref: '#/', sag: [
+    h('button', { class: 'kbtn yildizbtn' + (x.oncelik ? ' on' : ''), 'aria-label': x.oncelik ? 'Öncelikten çıkar' : 'Öncelikli yap', onclick: () => yildizDegistir(x) }, x.oncelik ? '★' : '☆'),
+    h('button', { class: 'kbtn', onclick: () => git(`#/i/${x.id}/duzenle`) }, 'Düzenle')] });
   const tl = telLink(x.tel), c = cep(x.tel);
   ana.append(h('div', { class: 'baslik' }, h('h2', {}, x.ad), h('div', { class: 'alt' }, [x.bolum, [x.semt, x.ilce].filter(Boolean).join(', ')].filter(Boolean).join(' · ')),
     h('div', { class: 'rozetler', style: { marginTop: '8px' } }, ustaRozet(x.usta),
-      x.istedi ? h('span', { class: 'rz acc' }, 'Stajyer istiyor') : h('span', { class: 'rz' }, 'Bu yıl stajyer istemiyor'),
+      x.oncelik ? h('span', { class: 'rz', style: { background: 'var(--g3-bg)', color: 'var(--warn)' } }, '★ Öncelikli') : null,
+      { istiyor: h('span', { class: 'rz acc' }, 'Stajyer istiyor'), dolu: h('span', { class: 'rz info' }, 'İstiyor ama dolu'), istemiyor: h('span', { class: 'rz' }, 'Bu yıl stajyer istemiyor') }[stajDurum(x)],
       x.cinsiyet ? h('span', { class: 'rz info' }, CINS[x.cinsiyet]) : null, x.potansiyel ? h('span', { class: 'rz' }, 'Potansiyel') : null,
       (x.durum || 'aktif') !== 'aktif' ? h('span', { class: 'rz bad' }, DURUM[x.durum]) : null)));
   ana.append(h('div', { class: 'eylem' },
@@ -813,11 +839,13 @@ function islDetay(ana, ust, x) {
         h('button', { class: 'btn kucuk', style: { background: 'transparent' }, onclick: konumYardim }, 'Nasıl?')))) || h('div')));
   // dokununca açılır seçimle hemen değişen satırlar
   const degistir = (alan, deger, mesajT) => { x[alan] = deger; kaydet(); toast(mesajT || 'Kaydedildi'); ciz(); };
-  const stSec = (e, gosterim, baslik, ops, mevcut, alan, alt) => h('div', { class: 'st tikla', onclick: () => secimSheet(baslik, ops, mevcut, v => degistir(alan, v)) },
+  const stSec = (e, gosterim, baslik, ops, mevcut, alan, alt) => h('div', { class: 'st tikla', onclick: () => secimSheet(baslik, ops, mevcut, v => typeof alan === 'function' ? (alan(v), kaydet(), toast('Kaydedildi'), ciz()) : degistir(alan, v)) },
     h('div', { class: 'e' }, e), h('div', { class: 'd' }, h('div', { class: 'ic2' }, gosterim, alt ? h('div', { class: 'muted kucukyazi' }, alt) : null), h('span', { class: 'ok-sag', html: IK.ok })));
   const ustaRenk = { var: 'var(--ok)', yok: 'var(--bad-strong)', egitim: 'var(--warn)', bilinmiyor: 'var(--bad)' }[x.usta || 'bilinmiyor'];
   ana.append(h('div', { class: 'grup' }, 'Staj bilgileri', h('span', { style: { textTransform: 'none', letterSpacing: 0 } }, 'değiştirmek için dokunun')), h('div', { class: 'kart satirlar' },
-    stSec('Stajyer', h('b', {}, x.istedi ? 'İstiyor' : 'Bu yıl istemiyor'), 'Stajyer istiyor mu?', [[true, 'İstiyor'], [false, 'Bu yıl istemiyor']], !!x.istedi, 'istedi', x.istekYil ? `İstediği yıllar: ${x.istekYil}` : ''),
+    stSec('Stajyer', h('b', {}, STAJ[stajDurum(x)]), 'Stajyer istiyor mu?',
+      [['istiyor', 'İstiyor', 'Yeni öğrenci gönderilebilir'], ['dolu', 'İstiyor ama dolu', 'Öğrencimiz çalışıyor; şimdilik yeni öğrenci gönderilmez'], ['istemiyor', 'Bu yıl istemiyor']],
+      stajDurum(x), v => stajAyarla(x, v), x.istekYil ? `İstediği yıllar: ${x.istekYil}` : ''),
     stSec('İstediği', h('b', {}, x.cinsiyet ? CINS[x.cinsiyet] : 'Belirtilmemiş'), 'İstediği stajyer', Object.entries(CINS).map(([v, t]) => [v, t]), x.cinsiyet || '', 'cinsiyet', x.istenen),
     stSec('Usta öğretici', h('b', { style: { color: ustaRenk } }, { var: 'Belgesi VAR', yok: 'Belgesi YOK', egitim: 'Eğitime başvurdu', bilinmiyor: 'Belirsiz' }[x.usta || 'bilinmiyor']), 'Usta öğretici belgesi',
       [['var', 'Belgesi VAR'], ['yok', 'Belgesi YOK'], ['egitim', 'Eğitime başvurdu'], ['bilinmiyor', 'Belirsiz (öğrenilecek)']], x.usta || 'bilinmiyor', 'usta', x.ustaAd),
@@ -905,7 +933,11 @@ function islDuzenle(ana, ust, x) {
       h('div', { style: { display: 'flex', gap: '6px', marginTop: '6px' } },
         h('button', { type: 'button', class: 'btn kucuk', onclick: async () => { const M = await panoOku(); const r = konumBul(M); if (!r.k && !r.link) { linkInp.focus(); toast('Okunamadı: kutuya basılı tutup Yapıştır deyin'); return; } linkInp.value = r.k ? `${r.k.lat}, ${r.k.lng}` : r.link; linkInp.dispatchEvent(new Event('input')); } }, ik('kopya', { width: '15px' }), ' Panodan yapıştır'),
         h('button', { type: 'button', class: 'btn kucuk', style: { background: 'transparent' }, onclick: konumYardim }, 'Nasıl?')))),
-    h('div', { class: 'grup' }, 'Staj'), kutu(anah('Stajyer istiyor', 'istedi'), cinsKap, inp('İstenen öğrenci (açıklama)', 'istenen', { placeholder: 'ör. 2 erkek, LUCA bilen' }), inp('İstediği yıllar', 'istekYil', { placeholder: 'ör. 2026-2027' }), anah('Potansiyel işletme', 'potansiyel'), inp('Daha önce çalışan öğrencilerimiz (yılı bilinmeyen)', 'oncekiOgr')),
+    h('div', { class: 'grup' }, 'Staj'), kutu(
+      h('div', { class: 'fs' }, h('label', {}, 'Stajyer'), h('select', { onchange: e => stajAyarla(d, e.target.value) },
+        Object.entries(STAJ).map(([v, t]) => h('option', { value: v, selected: stajDurum(d) === v }, v === 'dolu' ? 'İstiyor ama dolu (öğrencimiz çalışıyor)' : t)))),
+      anah('★ Öncelikli işletme (listede en üstte)', 'oncelik'),
+      cinsKap, inp('İstenen öğrenci (açıklama)', 'istenen', { placeholder: 'ör. 2 erkek, LUCA bilen' }), inp('İstediği yıllar', 'istekYil', { placeholder: 'ör. 2026-2027' }), anah('Potansiyel işletme', 'potansiyel'), inp('Daha önce çalışan öğrencilerimiz (yılı bilinmeyen)', 'oncekiOgr')),
     h('div', { class: 'grup' }, 'Usta öğretici'), kutu(sel('Belge durumu', 'usta', USTA), inp('Belgeli kişi / belge bilgisi', 'ustaAd', { placeholder: 'ad soyad, belge no, tarih' })),
     h('div', { class: 'grup' }, 'Diğer'), kutu(sel('Durum', 'durum', DURUM), h('div', { class: 'fs' }, h('label', {}, 'Notlar'), h('textarea', { rows: 3, value: d.notlar || '', oninput: e => { d.notlar = e.target.value; } }))),
     h('div', { class: 'btnler' }, h('button', { class: 'btn pri tam', onclick: kaydetB }, 'Kaydet'),
@@ -963,8 +995,11 @@ function islSecici(mevcut, cb) {
     const ciz2 = () => {
       l.innerHTML = '';
       const w = fold(q.value).split(/\s+/).filter(Boolean);
-      const L = D.isletmeler.filter(x => x.durum !== 'calisilmaz' && w.every(v => fold([x.ad, x.yetkili, x.ilce, x.semt].join(' ')).includes(v))).sort((a, b) => sirala(a.ad, b.ad));
-      L.slice(0, 80).forEach(x => l.append(h('button', { onclick: () => { cb(x.id); kapat(); } }, h('div', { style: { flex: 1 } }, h('div', { style: { fontWeight: x.id === mevcut ? 700 : 400 } }, (x.id === mevcut ? '✓ ' : '') + x.ad), h('div', { class: 'alt' }, [x.yetkili, x.ilce, USTA[x.usta || 'bilinmiyor']].filter(Boolean).join(' · '))))));
+      const L = D.isletmeler.filter(x => x.durum !== 'calisilmaz' && w.every(v => fold([x.ad, x.yetkili, x.ilce, x.semt].join(' ')).includes(v)))
+        .sort((a, b) => ((b.oncelik ? 1 : 0) - (a.oncelik ? 1 : 0)) || ((b.istedi ? 1 : 0) - (a.istedi ? 1 : 0)) || sirala(a.ad, b.ad));
+      L.slice(0, 120).forEach(x => l.append(h('button', { onclick: () => { cb(x.id); kapat(); } }, h('div', { style: { flex: 1 } },
+        h('div', { style: { fontWeight: x.id === mevcut ? 700 : 400 } }, (x.id === mevcut ? '✓ ' : '') + (x.oncelik ? '★ ' : '') + x.ad),
+        h('div', { class: 'alt' }, [STAJ[stajDurum(x)], x.ilce, USTA[x.usta || 'bilinmiyor']].filter(Boolean).join(' · '))))));
       if (!L.length) l.append(h('div', { class: 'bos' }, 'Bulunamadı'));
     };
     q.oninput = ciz2; ciz2();
@@ -1093,7 +1128,7 @@ async function yedekAl() {
 function csv(rows) { return '﻿' + rows.map(r => r.map(v => { v = v == null ? '' : String(v); return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';')).join('\r\n'); }
 function islCsv() {
   const R = [['İşletme', 'Bölüm', 'Yetkili', 'Telefon', '2. Telefon', 'E-posta', 'Adres', 'İlçe', 'Semt', 'Konum', 'Stajyer istiyor', 'İstenen cinsiyet', 'İstenen öğrenci', 'Usta öğretici', 'Belge bilgisi', 'Öğrencilerimiz', 'Durum', 'Notlar']];
-  D.isletmeler.slice().sort((a, b) => sirala(a.ad, b.ad)).forEach(x => R.push([x.ad, x.bolum, x.yetkili, x.tel, x.tel2, x.eposta, x.adres, x.ilce, x.semt, haritaLink(x) && (konumVar(x) || x.konumLink) ? haritaLink(x) : '', x.istedi ? 'Evet' : 'Hayır', CINS[x.cinsiyet || ''], x.istenen, USTA[x.usta || 'bilinmiyor'], x.ustaAd, ogrMetin(x), DURUM[x.durum || 'aktif'], x.notlar]));
+  D.isletmeler.slice().sort((a, b) => sirala(a.ad, b.ad)).forEach(x => R.push([x.ad, x.bolum, x.yetkili, x.tel, x.tel2, x.eposta, x.adres, x.ilce, x.semt, haritaLink(x) && (konumVar(x) || x.konumLink) ? haritaLink(x) : '', { istiyor: 'Evet', dolu: 'Dolu', istemiyor: 'Hayır' }[stajDurum(x)], CINS[x.cinsiyet || ''], x.istenen, USTA[x.usta || 'bilinmiyor'], x.ustaAd, ogrMetin(x), DURUM[x.durum || 'aktif'], x.notlar]));
   return csv(R);
 }
 function yerCsv(yil) {
@@ -1231,7 +1266,7 @@ function tabloCoz(tablolar) {
     ['tel', 'tel2'].forEach(k => { const v = hucreTel(al(k)); if (v && v !== '-') o[k] = v; });
     if (al('usta')) o.usta = ustaCoz(al('usta'));
     if (al('durum')) o.durum = durumCoz(al('durum'));
-    if (al('istedi')) o.istedi = /^(evet|var|e|x|✓|istiyor|istedi|1|true)$/.test(fold(al('istedi')));
+    if (al('istedi')) { const s = fold(al('istedi')); if (/dolu/.test(s)) { o.istedi = false; o.dolu = true; } else { o.istedi = /^(evet|var|e|x|✓|istiyor|istedi|1|true)$/.test(s); o.dolu = false; } }
     if (al('cinsiyet')) { const c = cinsBul(al('cinsiyet')); if (c) o.cinsiyet = c; }
     o.yillar = al('yillar').match(/\d{4}\s*-\s*\d{4}/g)?.map(y => y.replace(/\s/g, '')) || [];
     kayitlar.push(o);
@@ -1263,7 +1298,7 @@ async function excelYukle(tablolar, dosyaAdi) {
       let d = false;
       for (const [k, v] of Object.entries(alan)) {
         if (v === '' || v == null) continue;
-        const bos = x[k] === '' || x[k] == null || (k === 'usta' && x[k] === 'bilinmiyor') || (k === 'istedi' && !x[k]);
+        const bos = x[k] === '' || x[k] == null || (k === 'usta' && x[k] === 'bilinmiyor') || ((k === 'istedi' || k === 'dolu') && !x.istedi && !x.dolu);
         if (mod === 'yaz' ? x[k] !== v : bos) { x[k] = v; d = true; }
       }
       if (d) gun++;
@@ -1307,6 +1342,7 @@ async function iceAktar(v) {
       esle[x.id] = yerel.id; let d = false;
       for (const [k, v] of Object.entries(x)) {
         if (k === 'id' || v === '' || v == null || v === false) continue;
+        if ((k === 'istedi' || k === 'dolu') && yerel.dolu) continue; // "istiyor ama dolu" seçimini koru
         const bos = yerel[k] === '' || yerel[k] == null || yerel[k] === false || (k === 'usta' && yerel[k] === 'bilinmiyor');
         if (bos) { yerel[k] = v; d = true; }
       }
