@@ -290,8 +290,33 @@ function appleLink(x) {
 }
 function konumCoz(s) {
   s = String(s || '');
-  let m = s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || s.match(/[@=](-?\d{1,2}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})/) || s.match(/(-?\d{1,2}\.\d{3,})\s*[,;\s]\s*(-?\d{1,3}\.\d{3,})/);
-  return m ? { lat: +m[1], lng: +m[2] } : null;
+  try { s = decodeURIComponent(s.replace(/\+/g, ' ')); } catch (e) { }
+  const m = s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || s.match(/[@=:](-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/) || s.match(/(-?\d{1,2}\.\d{3,})\s*[,;]?\s+(-?\d{1,3}\.\d{3,})|(-?\d{1,2}\.\d{3,}),(-?\d{1,3}\.\d{3,})/);
+  if (!m) return null;
+  const lat = +(m[1] ?? m[3]), lng = +(m[2] ?? m[4]);
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
+// WhatsApp'tan gelen konumu panodan alıp işletmeye kaydeder
+function konumYardim() {
+  sheet('WhatsApp konumu', ic => ic.append(
+    h('div', { class: 'kart', style: { padding: '12px 14px' } },
+      h('ol', { style: { margin: 0, paddingLeft: '20px', display: 'grid', gap: '8px' } },
+        h('li', {}, 'WhatsApp’ta işletmenin gönderdiği ', h('b', {}, 'konum mesajına'), ' dokunun.'),
+        h('li', {}, 'Açılan haritada ', h('b', {}, 'Haritalar’da Aç'), ' (Apple Haritalar) seçin.'),
+        h('li', {}, 'Haritalar’da iğneye dokunun → ', h('b', {}, 'Paylaş'), ' → ', h('b', {}, 'Kopyala'), '.'),
+        h('li', {}, 'Bu uygulamada işletmeyi açın → ', h('b', {}, 'Konum yapıştır'), '.'))),
+    h('div', { class: 'bilgi' }, 'Google Haritalar’dan “Paylaş → Bağlantıyı kopyala” da olur. Konum mesajı yerine işletme size koordinat (ör. 40.98, 28.87) ya da harita bağlantısı yazdıysa onu kopyalamanız da yeterli.')));
+}
+async function konumYapistir(x, sonra) {
+  let t = '';
+  try { t = await navigator.clipboard.readText(); } catch (e) { t = prompt('Konum bağlantısını buraya yapıştırın:') || ''; }
+  t = String(t || '').trim();
+  const k = konumCoz(t), link = (t.match(/https?:\/\/\S+/) || [])[0] || '';
+  if (!k && !link) { toast('Kopyalanan şey bir konum değil'); konumYardim(); return; }
+  if (k) { x.lat = k.lat; x.lng = k.lng; x.konumLink = ''; } else { x.lat = x.lng = null; x.konumLink = link; }
+  kaydet();
+  toast(k ? '📍 Konum kaydedildi' : '🔗 Harita bağlantısı kaydedildi');
+  if (sonra) sonra();
 }
 
 /* ---- mesaj metni ---- */
@@ -599,13 +624,18 @@ function numaraSheet(metin, x) {
 }
 function haritaSheet(x) {
   const a = appleLink(x), g = haritaLink(x);
-  if (!a && !g) { toast('Adres veya konum kayıtlı değil'); return; }
+  const tur = konumVar(x) ? 'Kayıtlı konum (tam nokta)' : x.konumLink ? 'Kayıtlı harita bağlantısı' : 'Adresle arama (yaklaşık)';
   sheet('Haritada aç', (ic, kapat) => {
-    ic.append(h('div', { class: 'kart secim' },
-      h('button', { onclick: () => { location.href = a; kapat(); } }, ik('harita', { color: 'var(--accent)' }), h('div', {}, h('div', {}, 'Apple Haritalar'), h('div', { class: 'alt' }, konumVar(x) ? 'Kayıtlı konum' : 'Adresle arama'))),
-      h('button', { onclick: () => { window.open(g, '_blank'); kapat(); } }, ik('harita', { color: 'var(--ok)' }), h('div', {}, h('div', {}, 'Google Haritalar'), h('div', { class: 'alt' }, konumVar(x) ? 'Kayıtlı konum' : 'Adresle arama'))),
-      h('button', { onclick: () => kopyala(g) }, ik('kopya', { color: 'var(--accent)' }), 'Konum bağlantısını kopyala')),
-      !konumVar(x) ? h('div', { class: 'bilgi' }, 'İpucu: İşletmeye gittiğinizde “Düzenle → Şu anki konumumu kaydet” ile tam yerini kaydedebilirsiniz. Gönderdiğiniz kişi de tam noktayı görür.') : null);
+    ic.append(
+      a || g ? h('div', { class: 'kart secim' },
+        h('button', { onclick: () => { location.href = a; kapat(); } }, ik('harita', { color: 'var(--accent)' }), h('div', {}, h('div', {}, 'Apple Haritalar'), h('div', { class: 'alt' }, tur))),
+        h('button', { onclick: () => { window.open(g, '_blank'); kapat(); } }, ik('harita', { color: 'var(--ok)' }), h('div', {}, h('div', {}, 'Google Haritalar'), h('div', { class: 'alt' }, tur))),
+        h('button', { onclick: () => kopyala(g) }, ik('kopya', { color: 'var(--accent)' }), 'Konum bağlantısını kopyala')) : null,
+      h('div', { class: 'grup' }, 'Tam konumu kaydet'),
+      h('div', { class: 'kart secim' },
+        h('button', { onclick: () => konumYapistir(x, () => { kapat(); ciz(); }) }, ik('kopya', { color: 'var(--accent)' }), h('div', {}, h('div', {}, konumVar(x) || x.konumLink ? 'Konumu değiştir: yapıştır' : 'Konum yapıştır'), h('div', { class: 'alt' }, 'WhatsApp’tan gelen konumu Haritalar’da kopyaladıysanız'))),
+        h('button', { onclick: () => { kapat(); setTimeout(konumYardim, 280); } }, ik('wa'), h('div', {}, h('div', {}, 'WhatsApp konumu nasıl kopyalanır?')))),
+      !konumVar(x) ? h('div', { class: 'bilgi' }, 'Konum yoksa harita adresi arayarak yaklaşık yeri bulur. İşletmeye gittiğinizde “Düzenle → Şu anki konumumu kaydet” ile de tam yeri kaydedebilirsiniz.') : null);
   });
 }
 
@@ -630,7 +660,11 @@ function islDetay(ana, ust, x) {
     st('Yetkili', x.yetkili), st('Telefon', x.tel ? telSatir(x.tel) : null), st('2. telefon', x.tel2 ? telSatir(x.tel2) : null),
     st('E-posta', x.eposta ? h('a', { href: 'mailto:' + x.eposta }, x.eposta) : null),
     st('Adres', adresMetin(x)),
-    st('Konum', konumVar(x) ? h('span', {}, '📍 Kayıtlı ', h('span', { class: 'muted kucukyazi' }, `(${(+x.lat).toFixed(5)}, ${(+x.lng).toFixed(5)})`)) : x.konumLink ? '🔗 Harita bağlantısı kayıtlı' : h('button', { class: 'btn kucuk', onclick: () => git(`#/i/${x.id}/duzenle`) }, 'Konum ekle')) || h('div')));
+    st('Konum', h('div', {},
+      konumVar(x) ? h('div', {}, '📍 Tam konum kayıtlı ', h('span', { class: 'muted kucukyazi' }, `(${(+x.lat).toFixed(5)}, ${(+x.lng).toFixed(5)})`)) : x.konumLink ? h('div', {}, '🔗 Harita bağlantısı kayıtlı') : h('div', { class: 'muted kucukyazi' }, 'Kayıtlı değil; harita adresle arar'),
+      h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '6px' } },
+        h('button', { class: 'btn kucuk', onclick: () => konumYapistir(x, ciz) }, ik('kopya', { width: '15px' }), konumVar(x) || x.konumLink ? ' Değiştir (yapıştır)' : ' Konum yapıştır'),
+        h('button', { class: 'btn kucuk', style: { background: 'transparent' }, onclick: konumYardim }, 'Nasıl?')))) || h('div')));
   ana.append(h('div', { class: 'grup' }, 'Staj bilgileri'), h('div', { class: 'kart satirlar' },
     st('Stajyer', x.istedi ? 'İstiyor' + (x.istekYil ? ` (${x.istekYil})` : '') : 'İstemiyor / bilinmiyor'),
     st('İstenen', [x.cinsiyet ? CINS[x.cinsiyet] : '', x.istenen].filter(Boolean).join(' – ') || null),
@@ -708,7 +742,10 @@ function islDuzenle(ana, ust, x) {
       inp('Açık adres', 'adres'),
       h('div', { class: 'ikili' }, inp('İlçe', 'ilce', { list: 'ilceL' }), inp('Semt / mahalle', 'semt', { list: 'semtL' })),
       h('datalist', { id: 'ilceL' }, ilceler.map(v => h('option', { value: v }))), h('datalist', { id: 'semtL' }, semtler.map(v => h('option', { value: v })))),
-    h('div', { class: 'grup' }, 'Konum'), kutu(h('div', { class: 'fs' }, buradayim, konumBilgi), h('div', { class: 'fs' }, h('label', {}, 'Ya da harita bağlantısı / koordinat yapıştırın'), linkInp)),
+    h('div', { class: 'grup' }, 'Konum'), kutu(h('div', { class: 'fs' }, buradayim, konumBilgi), h('div', { class: 'fs' }, h('label', {}, 'Ya da WhatsApp konumu / harita bağlantısı / koordinat yapıştırın'), linkInp,
+      h('div', { style: { display: 'flex', gap: '6px', marginTop: '6px' } },
+        h('button', { type: 'button', class: 'btn kucuk', onclick: async () => { let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) { linkInp.focus(); toast('Kutuya basılı tutup Yapıştır deyin'); return; } linkInp.value = t.trim(); linkInp.dispatchEvent(new Event('input')); if (!konumCoz(t) && !/^https?:/.test(t.trim())) toast('Kopyalanan şey bir konum değil'); } }, ik('kopya', { width: '15px' }), ' Panodan yapıştır'),
+        h('button', { type: 'button', class: 'btn kucuk', style: { background: 'transparent' }, onclick: konumYardim }, 'Nasıl?')))),
     h('div', { class: 'grup' }, 'Staj'), kutu(anah('Stajyer istiyor', 'istedi'), cinsKap, inp('İstenen öğrenci (açıklama)', 'istenen', { placeholder: 'ör. 2 erkek, LUCA bilen' }), inp('İstediği yıllar', 'istekYil', { placeholder: 'ör. 2026-2027' }), anah('Potansiyel işletme', 'potansiyel'), inp('Daha önce çalışan öğrencilerimiz (yılı bilinmeyen)', 'oncekiOgr')),
     h('div', { class: 'grup' }, 'Usta öğretici'), kutu(sel('Belge durumu', 'usta', USTA), inp('Belgeli kişi / belge bilgisi', 'ustaAd', { placeholder: 'ad soyad, belge no, tarih' })),
     h('div', { class: 'grup' }, 'Diğer'), kutu(sel('Durum', 'durum', DURUM), h('div', { class: 'fs' }, h('label', {}, 'Notlar'), h('textarea', { rows: 3, value: d.notlar || '', oninput: e => { d.notlar = e.target.value; } }))),
