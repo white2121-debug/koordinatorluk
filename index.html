@@ -1037,7 +1037,12 @@ function ayarlar(ana, ust) {
 }
 
 /* =================== başlat =================== */
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  // yeni sürüm yüklendiğinde (önceden kurulu bir sürüm varsa) sayfayı bir kez yenile
+  const vardi = !!navigator.serviceWorker.controller; let yenilendi = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!vardi || yenilendi) return; yenilendi = true; location.reload(); });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+}
 ciz();
 </script>
 </body>
