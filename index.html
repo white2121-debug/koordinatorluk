@@ -19,6 +19,7 @@
   --accent:#9e2f22;--accent-ink:#fff;--accent-soft:#f7e3df;
   --ok:#1b7f4b;--ok-soft:#dcf2e5;--bad:#b8352a;--bad-soft:#fbe2df;--warn:#9a5c00;--warn-soft:#fcefd6;--info:#2d5a8c;--info-soft:#e3ecf7;
   --wa:#1fae55;--shadow:0 1px 2px rgba(60,30,20,.06),0 2px 10px rgba(60,30,20,.05);
+  --g1:#4a9f6e;--g1-bg:#f0f8f3;--g2:#6b8fbf;--g2-bg:#f1f5fb;--g3:#d0a04a;--g3-bg:#fdf8ee;--g4:#c96b60;--g4-bg:#fcf1ef;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
   color-scheme:light;
@@ -27,9 +28,10 @@
   --bg:#121010;--card:#1d1918;--ink:#f0e9e7;--muted:#a39996;--line:#332c2a;--soft:#272120;
   --accent:#e57a68;--accent-ink:#1b0b08;--accent-soft:#3c211c;
   --ok:#5fcf91;--ok-soft:#163324;--bad:#f08a7e;--bad-soft:#3d1e1a;--warn:#e6ad55;--warn-soft:#382a12;--info:#8fb7e8;--info-soft:#1c2a3b;
-  --wa:#3fd17a;--shadow:none;color-scheme:dark}}
+  --wa:#3fd17a;--shadow:none;color-scheme:dark;
+  --g1:#4fae78;--g1-bg:#18241d;--g2:#6f97cc;--g2-bg:#19202b;--g3:#cf9f4c;--g3-bg:#272116;--g4:#d47b70;--g4-bg:#2a1b19}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg)}
+html,body{margin:0;background:var(--bg);overflow-x:hidden;max-width:100%}
 body{color:var(--ink);font:16px/1.4 var(--font);-webkit-text-size-adjust:100%;padding-bottom:calc(70px + var(--sb));min-height:100vh}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--accent)}
@@ -52,22 +54,31 @@ h1.buyuk{font-size:30px;line-height:1.15;margin:4px 0 8px;letter-spacing:-.02em}
 .cip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 .cip.fil{display:flex;align-items:center;gap:5px}
 /* kartlar */
-.liste{display:grid;gap:8px;margin-top:10px}
-.kart{background:var(--card);border-radius:14px;box-shadow:var(--shadow);border:.5px solid var(--line)}
+.liste{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px}
+.kart{background:var(--card);border-radius:14px;box-shadow:var(--shadow);border:.5px solid var(--line);min-width:0}
+/* işletme grupları: yumuşak zemin + solda renkli şerit */
+.kart.gr-buyil{background:var(--g1-bg);border-left:4px solid var(--g1)}
+.kart.gr-once{background:var(--g2-bg);border-left:4px solid var(--g2)}
+.kart.gr-ister{background:var(--g3-bg);border-left:4px solid var(--g3)}
+.kart.gr-fesih{background:var(--g4-bg);border-left:4px solid var(--g4)}
+.ogr.gr-buyil{border-left:4px solid var(--g1)}.ogr.gr-fesih{border-left:4px solid var(--g4);background:var(--g4-bg)}.ogr.gr-once{border-left:4px solid var(--g2)}
+.lejant{display:flex;flex-wrap:wrap;gap:4px 12px;margin:10px 4px 0;font-size:12px;color:var(--muted)}
+.lejant span{display:inline-flex;align-items:center;gap:5px}
+.lejant i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .isl{display:flex;gap:8px;padding:12px 10px 12px 14px;align-items:center;cursor:pointer}
 .isl .g{flex:1;min-width:0}
 .isl .ad{font-weight:650;font-size:16px;line-height:1.25}
 .isl .alt{color:var(--muted);font-size:14px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .isl.soluk{opacity:.55}
 .rozetler{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-.rz{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.rz{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--muted);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .rz.ok{background:var(--ok-soft);color:var(--ok)}.rz.bad{background:var(--bad-soft);color:var(--bad)}.rz.warn{background:var(--warn-soft);color:var(--warn)}.rz.info{background:var(--info-soft);color:var(--info)}.rz.acc{background:var(--accent-soft);color:var(--accent)}
 .hizli{display:flex;gap:6px;flex:none}
 .yuv{width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);display:grid;place-items:center;cursor:pointer;text-decoration:none;color:var(--ink)}
 .yuv svg{width:20px;height:20px}
 .say{color:var(--muted);font-size:13px;margin:12px 4px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .say button{background:none;border:0;color:var(--accent);font-size:13px;padding:0;cursor:pointer}
-.istat{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.istat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
 .istat button{background:var(--card);border:.5px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;cursor:pointer;box-shadow:var(--shadow)}
 .istat b{display:block;font-size:20px;line-height:1.1}
 .istat span{font-size:11px;color:var(--muted);line-height:1.15;display:block;margin-top:2px}
@@ -76,7 +87,7 @@ h1.buyuk{font-size:30px;line-height:1.15;margin:4px 0 8px;letter-spacing:-.02em}
 .baslik{padding:6px 2px 4px}
 .baslik h2{font-size:26px;margin:0;line-height:1.15;letter-spacing:-.015em}
 .baslik .alt{color:var(--muted);margin-top:4px}
-.eylem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.eylem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
 .eylem button,.eylem a{background:var(--card);border:.5px solid var(--line);border-radius:14px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;color:var(--accent);text-decoration:none;cursor:pointer;box-shadow:var(--shadow);font-weight:500}
 .eylem svg{width:24px;height:24px}
 .eylem .pasif{opacity:.35;pointer-events:none}
@@ -109,7 +120,15 @@ h1.buyuk{font-size:30px;line-height:1.15;margin:4px 0 8px;letter-spacing:-.02em}
 .ikili .fs{border-top:.5px solid var(--line)}
 .seg{display:flex;background:var(--soft);border-radius:9px;padding:2px;gap:2px}
 .seg button{flex:1;border:0;background:transparent;border-radius:7px;padding:6px 4px;font-size:14px;cursor:pointer}
-.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.seg button.on{background:var(--accent);color:var(--accent-ink);box-shadow:0 1px 3px rgba(0,0,0,.18);font-weight:600}
+.secbtn{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:26px}
+.secbtn .deger{flex:1;min-width:0}
+.rehber{display:flex;justify-content:flex-end;padding:8px 14px 0}
+.liste-kisi{display:grid}
+.liste-kisi .kisi{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:.5px solid var(--line)}
+.liste-kisi .kisi:first-child{border-top:0}
+.liste-kisi .kisi span{flex:1}
+.liste-kisi .kisi button{background:none;border:0;color:var(--bad);font-size:15px;cursor:pointer;padding:4px 6px}
 .anahtar{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sw{position:relative;width:51px;height:31px;flex:none}
 .sw input{opacity:0;width:0;height:0;position:absolute}
@@ -221,11 +240,12 @@ const CINS = { '': 'Belirtilmemiş', kiz: 'Kız', erkek: 'Erkek', farketmez: 'K�
 const TUR = { orgun: 'Örgün', mesem: 'MESEM' };
 const YDURUM = { devam: 'Devam ediyor', fesih: 'Sözleşme feshedildi', tamam: 'Tamamlandı' };
 function okulYili(d = new Date()) { const y = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-${y + 1}`; }
-function bosVeri() { return { surum: 1, isletmeler: [], yerlesim: [], ayar: { yil: okulYili(), koord: '', sehir: 'İstanbul', sonYedek: '', degisti: '', numaralar: [], mesajEk: {} } }; }
+function bosVeri() { return { surum: 1, isletmeler: [], yerlesim: [], ayar: { yil: okulYili(), koord: '', koordlar: [], sehir: 'İstanbul', sonYedek: '', degisti: '', numaralar: [], mesajEk: {} } }; }
 let D;
 try { D = JSON.parse(localStorage.getItem(ANAHTAR)); } catch (e) { D = null; }
 if (!D || !Array.isArray(D.isletmeler)) D = bosVeri();
 D.ayar = Object.assign(bosVeri().ayar, D.ayar || {});
+if (!Array.isArray(D.ayar.koordlar)) D.ayar.koordlar = D.ayar.koord ? [D.ayar.koord] : [];
 function kaydet() {
   D.ayar.degisti = new Date().toISOString();
   try { localStorage.setItem(ANAHTAR, JSON.stringify(D)); } catch (e) { alert('Kaydedilemedi: cihaz hafızası dolu olabilir. Lütfen yedek alın.'); }
@@ -423,7 +443,7 @@ function islListe(ana, ust) {
   const istat = h('div', { class: 'istat' });
   ust.append(h('h1', { class: 'buyuk' }, 'İşletmeler'), h('label', { class: 'ara' }, ik('ara'), ara), ciplar);
   const sayac = h('div', { class: 'say' }), liste = h('div', { class: 'liste' });
-  ana.append(istat, sayac, liste);
+  ana.append(istat, D.isletmeler.length ? lejant() : null, sayac, liste);
   document.body.append(h('button', { class: 'fab', 'aria-label': 'Yeni işletme', onclick: () => git('#/i/yeni'), html: IK.arti }));
 
   if (!D.isletmeler.length) {
@@ -465,6 +485,18 @@ function islListe(ana, ust) {
   };
   cipCiz(); istatCiz(); listeCiz();
 }
+// işletmenin renk grubu: bu yıl öğrencimiz var > bu yıl fesih > daha önce çalıştı > stajyer istiyor
+function islGrup(x) {
+  if ((x.durum || 'aktif') !== 'aktif') return '';
+  const L = islYer(x.id), Y = L.filter(y => y.yil === D.ayar.yil);
+  if (Y.some(y => y.durum !== 'fesih')) return 'buyil';
+  if (Y.some(y => y.durum === 'fesih')) return 'fesih';
+  if (L.length || x.oncekiOgr) return 'once';
+  if (x.istedi) return 'ister';
+  return '';
+}
+const GRUP_AD = { buyil: 'Bu yıl öğrencimiz var', once: 'Daha önce çalıştı', ister: 'Stajyer istiyor', fesih: 'Bu yıl fesih oldu' };
+function lejant() { return h('div', { class: 'lejant' }, Object.entries(GRUP_AD).map(([k, t]) => h('span', {}, h('i', { style: { background: `var(--g${{ buyil: 1, once: 2, ister: 3, fesih: 4 }[k]})` } }), t))); }
 function islKart(x) {
   const yer = islYer(x.id).filter(y => y.yil === D.ayar.yil);
   const tl = telLink(x.tel), c = cep(x.tel);
@@ -474,7 +506,8 @@ function islKart(x) {
   yer.forEach(y => rz.push(h('span', { class: 'rz ' + (y.durum === 'fesih' ? 'bad' : 'ok') }, `${y.tur ? TUR[y.tur] + ': ' : ''}${y.ogrenci || 'öğrenci'}${y.durum === 'fesih' ? ' (fesih)' : ''}`)));
   if (!yer.length && (islYer(x.id).length || x.oncekiOgr)) rz.push(h('span', { class: 'rz' }, 'Öğrencimiz çalıştı'));
   if ((x.durum || 'aktif') !== 'aktif') rz.push(h('span', { class: 'rz' }, DURUM[x.durum]));
-  return h('div', { class: 'kart isl' + ((x.durum || 'aktif') !== 'aktif' ? ' soluk' : ''), onclick: () => git('#/i/' + x.id) },
+  const gr = islGrup(x);
+  return h('div', { class: 'kart isl' + (gr ? ' gr-' + gr : '') + ((x.durum || 'aktif') !== 'aktif' ? ' soluk' : ''), onclick: () => git('#/i/' + x.id) },
     h('div', { class: 'g' },
       h('div', { class: 'ad' }, x.ad),
       h('div', { class: 'alt' }, [x.yetkili && x.yetkili !== x.ad ? x.yetkili : '', [x.semt, x.ilce].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || x.tel || '—'),
@@ -616,7 +649,8 @@ function ogrSatir(y, islGoster) {
   const x = islBul(y.isletme);
   const durumRz = y.durum === 'fesih' ? h('span', { class: 'rz bad' }, 'Fesih' + (y.fesihTarih ? ' ' + tarihTR(y.fesihTarih) : '')) : y.durum === 'tamam' ? h('span', { class: 'rz info' }, 'Tamamlandı') : null;
   const eksik = y.durum !== 'fesih' && (!y.sozlesme || !y.sgk || !x);
-  return h('div', { class: 'ogr', onclick: () => git('#/o/' + y.id) },
+  const gr = y.durum === 'fesih' ? 'fesih' : y.durum === 'tamam' ? 'once' : 'buyil';
+  return h('div', { class: 'ogr gr-' + gr, onclick: () => git('#/o/' + y.id) },
     h('div', { class: 'g' },
       h('div', { style: { fontWeight: 600 }, class: y.durum === 'fesih' ? 'ust-cizgi' : '' }, y.ogrenci || h('span', { class: 'muted' }, 'Öğrenci adı girilmemiş')),
       h('div', { class: 'alt' }, [islGoster ? (x ? x.ad : '⚠︎ İşletme seçilmedi') : y.yil, y.sinif].filter(Boolean).join(' · ')),
@@ -641,7 +675,7 @@ function islDuzenle(ana, ust, x) {
   ust.querySelector('.geri').innerHTML = 'Vazgeç';
   const ilceler = [...new Set(D.isletmeler.map(z => z.ilce).filter(Boolean))].sort(sirala);
   const semtler = [...new Set(D.isletmeler.map(z => z.semt).filter(Boolean))].sort(sirala);
-  const inp = (lab, k, o = {}) => h('div', { class: 'fs' }, h('label', {}, lab), h('input', Object.assign({ type: 'text', value: d[k] || '', oninput: e => { d[k] = e.target.value; if (k === 'istenen') { const c = cinsBul(e.target.value); if (c && !d._cinsElle) { d.cinsiyet = c; cinsSel.value = c; } } } }, o)));
+  const inp = (lab, k, o = {}) => h('div', { class: 'fs' }, h('label', {}, lab), h('input', Object.assign({ type: 'text', 'data-k': k, value: d[k] || '', oninput: e => { d[k] = e.target.value; if (k === 'istenen') { const c = cinsBul(e.target.value); if (c && !d._cinsElle) { d.cinsiyet = c; cinsSel.value = c; } } } }, o)));
   const sel = (lab, k, ops, cb) => h('div', { class: 'fs' }, h('label', {}, lab), h('select', { onchange: e => { d[k] = e.target.value; cb && cb(e.target.value); } }, Object.entries(ops).map(([v, t]) => h('option', { value: v, selected: (d[k] || '') === v }, t))));
   const anah = (lab, k) => h('div', { class: 'fs anahtar' }, h('span', {}, lab), h('label', { class: 'sw' }, h('input', { type: 'checkbox', checked: !!d[k], onchange: e => { d[k] = e.target.checked; } }), h('span')));
   const kutu = (...c) => h('div', { class: 'kart form' }, c);
@@ -662,6 +696,13 @@ function islDuzenle(ana, ust, x) {
   ana.append(
     h('div', { class: 'grup' }, 'İşletme'), kutu(inp('İşletme adı', 'ad', { autocapitalize: 'words' }), inp('Bölüm / sektör', 'bolum'), inp('Yetkili kişi', 'yetkili', { autocapitalize: 'words' })),
     h('div', { class: 'grup' }, 'İletişim'), kutu(
+      rehberBtn(k => {
+        if (k.ad) d.yetkili = k.ad;
+        if (k.tel) { if (!d.tel || telRakam(d.tel).slice(-10) === telRakam(k.tel).slice(-10)) d.tel = k.tel; else d.tel2 = k.tel; }
+        if (!String(d.ad || '').trim() && k.ad) d.ad = k.ad;
+        ['ad', 'yetkili', 'tel', 'tel2'].forEach(f => { const e = ana.querySelector(`[data-k="${f}"]`); if (e) e.value = d[f] || ''; });
+        toast('Rehberden eklendi');
+      }),
       h('div', { class: 'ikili' }, inp('Telefon', 'tel', { type: 'tel', inputmode: 'tel', placeholder: '05xx xxx xx xx' }), inp('2. telefon', 'tel2', { type: 'tel', inputmode: 'tel' })),
       inp('E-posta', 'eposta', { type: 'email', inputmode: 'email', autocapitalize: 'off' }),
       inp('Açık adres', 'adres'),
@@ -681,7 +722,7 @@ function islDuzenle(ana, ust, x) {
 }
 
 /* =================== ÖĞRENCİLER =================== */
-const OF = Object.assign({ q: '', tur: '', durum: '' }, (() => { try { return JSON.parse(sessionStorage.getItem('ofiltre')) || {}; } catch (e) { return {}; } })());
+const OF = Object.assign({ q: '', tur: '', durum: '', koord: '' }, (() => { try { return JSON.parse(sessionStorage.getItem('ofiltre')) || {}; } catch (e) { return {}; } })());
 function ogrListe(ana, ust) {
   const ara = h('input', { type: 'search', placeholder: 'Öğrenci, sınıf, işletme…', value: OF.q, oninput: e => { OF.q = e.target.value; kay(); liste(); } });
   const yilSel = h('select', { style: { border: 0, background: 'var(--soft)', borderRadius: '9px', padding: '6px 8px', fontWeight: 600 }, onchange: e => { D.ayar.yil = e.target.value; kaydet(); ciz(); } }, yillar().map(y => h('option', { value: y, selected: y === D.ayar.yil }, y)));
@@ -696,11 +737,14 @@ function ogrListe(ana, ust) {
     const c = (t, key, v) => cip.append(h('button', { class: 'cip' + (OF[key] === v ? ' on' : ''), onclick: () => { OF[key] = OF[key] === v ? '' : v; kay(); cipCiz(); liste(); } }, t));
     c('Örgün', 'tur', 'orgun'); c('MESEM', 'tur', 'mesem'); c('Türü girilmemiş', 'tur', 'bos');
     c('Devam eden', 'durum', 'devam'); c('Feshedilen', 'durum', 'fesih'); c('Tamamlanan', 'durum', 'tamam'); c('Eksik takip', 'durum', 'eksik'); c('İşletmesiz', 'durum', 'islsiz');
+    const kL = [...new Set([...D.ayar.koordlar, ...D.yerlesim.filter(y => y.yil === D.ayar.yil).map(y => y.koord).filter(Boolean)])].sort(sirala);
+    if (kL.length > 1) kL.forEach(k => c('👤 ' + k, 'koord', k));
   };
   const liste = () => {
     const T = D.yerlesim.filter(y => y.yil === D.ayar.yil);
     const L = T.filter(y => {
       if (OF.tur === 'bos' ? y.tur : OF.tur && y.tur !== OF.tur) return false;
+      if (OF.koord && y.koord !== OF.koord) return false;
       const x = islBul(y.isletme);
       if (OF.durum === 'eksik') { if (y.durum === 'fesih' || (x && y.sozlesme && y.sgk)) return false; }
       else if (OF.durum === 'islsiz') { if (x) return false; }
@@ -732,6 +776,62 @@ function islSecici(mevcut, cb) {
     setTimeout(() => q.focus(), 320);
   });
 }
+/* ---- koordinatör öğretmen seçici ---- */
+function koordEkle(ad) {
+  ad = String(ad || '').replace(/\s+/g, ' ').trim(); if (!ad) return '';
+  const L = D.ayar.koordlar; const v = L.find(k => fold(k) === fold(ad));
+  if (v) return v; L.push(ad); L.sort(sirala); kaydet(); return ad;
+}
+function koordSecici(mevcut, cb) {
+  sheet('Koordinatör öğretmen', (ic, kapat) => {
+    const yeni = h('input', { type: 'text', placeholder: 'Listede yoksa adını yazın', autocapitalize: 'words' });
+    const ekle = () => { const a = koordEkle(yeni.value); if (!a) { toast('Öğretmen adını yazın'); return; } cb(a); kapat(); };
+    yeni.addEventListener('keydown', e => { if (e.key === 'Enter') ekle(); });
+    ic.append(
+      D.ayar.koordlar.length ? h('div', { class: 'kart secim' }, D.ayar.koordlar.map(k => h('button', { onclick: () => { cb(k); kapat(); } },
+        h('div', { style: { flex: 1, fontWeight: k === mevcut ? 700 : 400 } }, (k === mevcut ? '✓ ' : '') + k)))) :
+        h('div', { class: 'bilgi', style: { marginTop: 0 } }, 'Henüz öğretmen listesi yok. Aşağıdan ekleyebilir ya da Ayarlar’da tüm koordinatör öğretmenleri bir kerede yazabilirsiniz.'),
+      h('div', { class: 'grup' }, 'Yeni öğretmen'),
+      h('div', { class: 'kart form' }, h('div', { class: 'fs' }, yeni)),
+      h('div', { class: 'btnler' }, h('button', { class: 'btn pri tam', onclick: ekle }, 'Ekle ve seç'),
+        mevcut ? h('button', { class: 'btn tam', onclick: () => { cb(''); kapat(); } }, 'Seçimi kaldır') : null));
+  });
+}
+
+/* ---- rehberden kişi seçme ---- */
+function telBicim(t) {
+  const c = cep(t); if (c) return ('0' + c.slice(2)).replace(/^(\d{4})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4');
+  const d = telRakam(t).replace(/^90(?=\d{10}$)/, ''); return d.length === 10 ? hucreTel(d) : String(t || '').trim();
+}
+function vcfCoz(t) {
+  t = t.replace(/\r?\n[ \t]/g, '');
+  let ad = ((t.match(/^(?:item\d+\.)?FN[^:\n]*:(.*)$/mi) || [])[1] || '').trim();
+  if (!ad) { const n = (t.match(/^N[^:\n]*:(.*)$/mi) || [])[1]; if (n) { const p = n.split(';'); ad = [p[1], p[0]].filter(Boolean).join(' '); } }
+  const tels = [...t.matchAll(/^(?:item\d+\.)?TEL[^:\n]*:(.*)$/gmi)].map(m => m[1].trim());
+  return { ad: ad.replace(/\\([,;])/g, '$1').trim(), tel: telBicim(tels.find(x => cep(x)) || tels[0] || '') };
+}
+function vcfSec(cb) {
+  const i = h('input', { type: 'file', accept: '.vcf,text/vcard,text/x-vcard', style: { display: 'none' } });
+  i.onchange = async () => { const f = i.files[0]; i.remove(); if (!f) return; const k = vcfCoz(await f.text()); if (!k.ad && !k.tel) { toast('Kişi kartı okunamadı'); return; } cb(k); };
+  document.body.append(i); i.click();
+}
+async function rehberdenSec(cb) {
+  if (navigator.contacts && navigator.contacts.select) {
+    try { const [k] = await navigator.contacts.select(['name', 'tel'], { multiple: false }); if (k) cb({ ad: (k.name || [])[0] || '', tel: telBicim((k.tel || []).find(x => cep(x)) || (k.tel || [])[0] || '') }); }
+    catch (e) { toast('Rehber açılamadı'); }
+    return;
+  }
+  sheet('Rehberden ekle', (ic, kapat) => {
+    ic.append(
+      h('div', { class: 'bilgi', style: { marginTop: 0 } }, 'iPhone rehberini doğrudan açmak için bir kerelik ayar gerekiyor: ',
+        h('b', {}, 'Ayarlar → Uygulamalar → Safari → İleri Düzey → Özellik Bayrakları → “Contact Picker API”'), ' seçeneğini açın. Sonra bu uygulamayı tamamen kapatıp yeniden açın; bu düğme rehberi açar.'),
+      h('div', { class: 'grup' }, 'Şimdilik: kişi kartından'),
+      h('div', { class: 'kart secim' }, h('button', { onclick: () => { kapat(); setTimeout(() => vcfSec(cb), 280); } }, ik('numara', { color: 'var(--accent)' }),
+        h('div', {}, h('div', {}, 'Kişi kartı seç (.vcf)'), h('div', { class: 'alt' }, 'Rehber’de kişiyi açın → Kişiyi Paylaş → Dosyalar’a Kaydet; sonra burada seçin')))));
+  });
+}
+const rehberBtn = cb => h('div', { class: 'rehber' }, h('button', { type: 'button', class: 'btn kucuk', onclick: () => rehberdenSec(cb) }, ik('numara', { width: '16px' }), ' Rehberden ekle'));
+
 function yerDuzenle(ana, ust, y, islId) {
   const yeni = !y;
   const d = yeni ? { yil: D.ayar.yil, ogrenci: '', sinif: '', tel: '', tur: '', isletme: islId || '', koord: D.ayar.koord || '', bas: '', sozlesme: false, sgk: false, durum: 'devam', fesihTarih: '', fesihNeden: '', not: '' } : kopya(y);
@@ -743,8 +843,13 @@ function yerDuzenle(ana, ust, y, islId) {
   };
   navBar(ust, { geriHref: '#/ogrenciler', bas: yeni ? 'Yeni öğrenci' : 'Öğrenci', sag: h('button', { class: 'kbtn', onclick: kaydetB }, 'Kaydet') });
   ust.querySelector('.geri').innerHTML = 'Vazgeç';
-  const inp = (lab, k, o = {}) => h('div', { class: 'fs' }, h('label', {}, lab), h('input', Object.assign({ type: 'text', value: d[k] || '', oninput: e => { d[k] = e.target.value; } }, o)));
+  const inp = (lab, k, o = {}) => h('div', { class: 'fs' }, h('label', {}, lab), h('input', Object.assign({ type: 'text', 'data-k': k, value: d[k] || '', oninput: e => { d[k] = e.target.value; } }, o)));
   const anah = (lab, k) => h('div', { class: 'fs anahtar' }, h('span', {}, lab), h('label', { class: 'sw' }, h('input', { type: 'checkbox', checked: !!d[k], onchange: e => { d[k] = e.target.checked; } }), h('span')));
+  const koordKutu = h('div', { class: 'fs' });
+  const koordYaz = () => { koordKutu.innerHTML = ''; koordKutu.append(h('label', {}, 'Koordinatör öğretmen'), h('div', { class: 'secbtn' }, h('div', { class: 'deger' }, d.koord || h('span', { style: { color: 'var(--accent)' } }, 'Öğretmen seçin…')), h('span', { class: 'ok-sag', html: IK.ok }))); };
+  koordKutu.onclick = () => koordSecici(d.koord, k => { d.koord = k; if (k) D.ayar.koord = k; koordYaz(); });
+  koordYaz();
+  const doldur = k => { if (k.ad) d.ogrenci = k.ad; if (k.tel) d.tel = k.tel; ['ogrenci', 'tel'].forEach(f => { const e = ana.querySelector(`[data-k="${f}"]`); if (e) e.value = d[f] || ''; }); toast('Rehberden eklendi'); };
   const seg = (k, ops, cb) => { const s = h('div', { class: 'seg' }); const c = () => { s.innerHTML = ''; Object.entries(ops).forEach(([v, t]) => s.append(h('button', { type: 'button', class: d[k] === v ? 'on' : '', onclick: () => { d[k] = v; c(); cb && cb(); } }, t))); }; c(); return s; };
   const islKutu = h('div', { class: 'fs', style: { cursor: 'pointer' } });
   const islYaz = () => { const x = islBul(d.isletme); islKutu.innerHTML = ''; islKutu.append(h('label', {}, 'İşletme'), h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, h('div', { style: { flex: 1 } }, x ? h('div', {}, h('div', { style: { fontWeight: 600 } }, x.ad), h('div', { class: 'muted kucukyazi' }, [x.yetkili, x.tel, USTA[x.usta || 'bilinmiyor']].filter(Boolean).join(' · '))) : h('span', { style: { color: 'var(--accent)' } }, 'İşletme seçin…')), h('span', { class: 'ok-sag', html: IK.ok }))); };
@@ -755,12 +860,12 @@ function yerDuzenle(ana, ust, y, islId) {
   fesihYaz();
   ana.append(
     h('div', { class: 'grup' }, 'Öğrenci'),
-    h('div', { class: 'kart form' }, inp('Ad soyad', 'ogrenci', { autocapitalize: 'words' }),
+    h('div', { class: 'kart form' }, rehberBtn(doldur), inp('Ad soyad', 'ogrenci', { autocapitalize: 'words' }),
       h('div', { class: 'ikili' }, inp('Sınıf / No', 'sinif', { placeholder: '12/D – 123' }), inp('Telefonu', 'tel', { type: 'tel', inputmode: 'tel' })),
       h('div', { class: 'fs' }, h('label', {}, 'Öğrenim türü'), seg('tur', TUR)),
       h('div', { class: 'fs' }, h('label', {}, 'Öğretim yılı'), h('select', { onchange: e => { d.yil = e.target.value; } }, yillar().map(v => h('option', { value: v, selected: v === d.yil }, v))))),
     h('div', { class: 'grup' }, 'İşletme'),
-    h('div', { class: 'kart form' }, islKutu, inp('Koordinatör öğretmen', 'koord'), inp('Başlama tarihi', 'bas', { type: 'date' }), anah('Sözleşme imzalandı', 'sozlesme'), anah('SGK girişi yapıldı', 'sgk')),
+    h('div', { class: 'kart form' }, islKutu, koordKutu, inp('Başlama tarihi', 'bas', { type: 'date' }), anah('Sözleşme imzalandı', 'sozlesme'), anah('SGK girişi yapıldı', 'sgk')),
     h('div', { class: 'grup' }, 'Durum'),
     h('div', { class: 'kart form' }, h('div', { class: 'fs' }, seg('durum', { devam: 'Devam', fesih: 'Fesih', tamam: 'Tamamlandı' }, fesihYaz)), fesihKutu, h('div', { class: 'fs' }, h('label', {}, 'Not'), h('textarea', { rows: 2, value: d.not || '', oninput: e => { d.not = e.target.value; } }))),
     h('div', { class: 'btnler' }, h('button', { class: 'btn pri tam', onclick: kaydetB }, 'Kaydet'),
@@ -1015,8 +1120,26 @@ function ayarlar(ana, ust) {
     h('div', { class: 'grup' }, 'Genel'),
     h('div', { class: 'kart form' },
       fs('Aktif öğretim yılı', h('select', { onchange: e => { D.ayar.yil = e.target.value; kaydet(); } }, yillar().map(y => h('option', { value: y, selected: y === D.ayar.yil }, y)))),
-      fs('Koordinatör öğretmen (yeni öğrencilerde otomatik yazılır)', h('input', { type: 'text', value: D.ayar.koord, oninput: e => { D.ayar.koord = e.target.value; kaydet(); } })),
       fs('Şehir (adresle harita aramasında kullanılır)', h('input', { type: 'text', value: D.ayar.sehir, oninput: e => { D.ayar.sehir = e.target.value; kaydet(); } }))),
+    h('div', { class: 'grup' }, 'Koordinatör öğretmenler'),
+    (() => {
+      const kart = h('div', { class: 'kart' }), yeni = h('input', { type: 'text', placeholder: 'Ad soyad yazın, Ekle’ye basın', autocapitalize: 'words', style: { flex: 1, minWidth: 0, border: 0, background: 'transparent', outline: 0, fontSize: '16px' } });
+      const ciz2 = () => {
+        kart.innerHTML = '';
+        const L = h('div', { class: 'liste-kisi' });
+        D.ayar.koordlar.forEach(k => {
+          const n = D.yerlesim.filter(y => y.koord === k && y.yil === D.ayar.yil).length;
+          L.append(h('div', { class: 'kisi' }, h('span', {}, k, n ? h('span', { class: 'muted kucukyazi' }, ` · ${n} öğrenci`) : null),
+            h('button', { 'aria-label': k + ' sil', onclick: () => { D.ayar.koordlar = D.ayar.koordlar.filter(z => z !== k); kaydet(); ciz2(); } }, 'Sil')));
+        });
+        const ekle = () => { if (!koordEkle(yeni.value)) return; yeni.value = ''; ciz2(); yeni.focus(); };
+        yeni.onkeydown = e => { if (e.key === 'Enter') ekle(); };
+        kart.append(D.ayar.koordlar.length ? L : null,
+          h('div', { class: 'kisi', style: { display: 'flex', gap: '8px', padding: '10px 14px', borderTop: D.ayar.koordlar.length ? '.5px solid var(--line)' : '0' } }, yeni, h('button', { class: 'btn kucuk', onclick: ekle }, 'Ekle')));
+      };
+      ciz2();
+      return [kart, h('p', { class: 'muted kucukyazi', style: { margin: '6px 6px 0' } }, 'Öğrenci eklerken “Koordinatör öğretmen” satırına dokununca bu liste açılır. Silmek, öğrencilere yazılmış adı değiştirmez.')];
+    })(),
     h('div', { class: 'grup' }, 'Yedek'),
     gun === null || gun > 14 ? h('div', { class: 'uyari', style: { marginTop: 0, marginBottom: '8px' } }, gun === null ? 'Henüz yedek almadınız. Veriler yalnızca bu telefonda duruyor; telefon değişir ya da uygulama silinirse kaybolur.' : `Son yedek ${gun} gün önce alındı.`) : null,
     h('div', { class: 'kart secim' },
