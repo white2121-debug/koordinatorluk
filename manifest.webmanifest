@@ -1,0 +1,17 @@
+{
+  "name": "Koordinatörlük",
+  "short_name": "Koordinatörlük",
+  "description": "Stajyer işletmeleri, usta öğretici ve öğrenci yerleştirme takibi (internetsiz çalışır).",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f1ef",
+  "theme_color": "#9e2f22",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
