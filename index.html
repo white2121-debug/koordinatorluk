@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Koordinatörlük</title>
-<meta name="theme-color" content="#9e2f22">
+<meta name="theme-color" content="#f2f4f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f131a" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Koordinatörlük">
@@ -15,23 +16,25 @@
 <link rel="icon" href="icon-192.png">
 <style>
 :root{
-  --bg:#f4f1ef;--card:#fff;--ink:#1f1a19;--muted:#7a6f6c;--line:#e8e1de;--soft:#f6eeec;
-  --accent:#9e2f22;--accent-ink:#fff;--accent-soft:#f7e3df;
-  --ok:#1b7f4b;--ok-soft:#dcf2e5;--bad:#b8352a;--bad-soft:#fbe2df;--warn:#9a5c00;--warn-soft:#fcefd6;--info:#2d5a8c;--info-soft:#e3ecf7;
-  --wa:#1fae55;--shadow:0 1px 2px rgba(60,30,20,.06),0 2px 10px rgba(60,30,20,.05);
-  --bad-strong:#a3261c;
-  --g1:#4a9f6e;--g1-bg:#f0f8f3;--g2:#6b8fbf;--g2-bg:#f1f5fb;--g3:#d0a04a;--g3-bg:#fdf8ee;--g4:#c96b60;--g4-bg:#fcf1ef;
+  --bg:#f2f4f8;--card:#fff;--ink:#18202f;--muted:#667085;--line:#e3e7ee;--soft:#edf0f6;
+  --accent:#2f5296;--accent-2:#4f78cf;--accent-ink:#fff;--accent-soft:#e7eefa;
+  --ok:#16794a;--ok-soft:#ddf3e6;--bad:#c0392b;--bad-soft:#fde6e3;--warn:#9a5b00;--warn-soft:#fdf0d8;--info:#5b4fb0;--info-soft:#eeebfb;
+  --wa:#1fae55;--wa-soft:#e2f6ea;--yildiz:#e0a21b;--grad:linear-gradient(135deg,#4f78cf,#2f5296);
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 4px 14px rgba(16,24,40,.05);
+  --shadow-2:0 8px 24px rgba(47,82,150,.28);
+  --bad-strong:#a8281c;
+  --g1:#3f9a68;--g1-bg:#f0f9f4;--g2:#8b7fc7;--g2-bg:#f6f4fd;--g3:#d49b3a;--g3-bg:#fdf8ec;--g4:#d0705f;--g4-bg:#fdf1ee;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#121010;--card:#1d1918;--ink:#f0e9e7;--muted:#a39996;--line:#332c2a;--soft:#272120;
-  --accent:#e57a68;--accent-ink:#1b0b08;--accent-soft:#3c211c;
-  --ok:#5fcf91;--ok-soft:#163324;--bad:#f08a7e;--bad-soft:#3d1e1a;--warn:#e6ad55;--warn-soft:#382a12;--info:#8fb7e8;--info-soft:#1c2a3b;
-  --wa:#3fd17a;--shadow:none;color-scheme:dark;
+  --bg:#0f131a;--card:#181e28;--ink:#e8ecf3;--muted:#98a2b3;--line:#2a3240;--soft:#212836;
+  --accent:#8fb0f0;--accent-2:#4f78cf;--accent-ink:#0d1730;--accent-soft:#1e2a44;
+  --ok:#5fcf91;--ok-soft:#14301f;--bad:#f08a7e;--bad-soft:#3a1c19;--warn:#e6ad55;--warn-soft:#33270f;--info:#b3a8f0;--info-soft:#262240;
+  --wa:#3fd17a;--wa-soft:#15301f;--shadow:none;--shadow-2:0 8px 24px rgba(0,0,0,.45);color-scheme:dark;
   --bad-strong:#b8443a;
-  --g1:#4fae78;--g1-bg:#18241d;--g2:#6f97cc;--g2-bg:#19202b;--g3:#cf9f4c;--g3-bg:#272116;--g4:#d47b70;--g4-bg:#2a1b19}}
+  --g1:#4fae78;--g1-bg:#15221b;--g2:#9a8fd6;--g2-bg:#1d1b2c;--g3:#cf9f4c;--g3-bg:#262014;--g4:#d47b70;--g4-bg:#2a1a18}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);overflow-x:hidden;max-width:100%}
 body{color:var(--ink);font:16px/1.4 var(--font);-webkit-text-size-adjust:100%;padding-bottom:calc(70px + var(--sb));min-height:100vh}
@@ -197,6 +200,70 @@ h1.buyuk{font-size:30px;line-height:1.15;margin:4px 0 8px;letter-spacing:-.02em}
 .kucukyazi{font-size:13px}
 .ust-cizgi{text-decoration:line-through;opacity:.7}
 @media (min-width:700px){.istat{grid-template-columns:repeat(4,1fr)}}
+/* ===== görsel düzen (v9) ===== */
+body{letter-spacing:-.005em}
+.ustyazi{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:6px 0 -2px;display:flex;align-items:center;gap:6px}
+.ustyazi i{width:7px;height:7px;border-radius:50%;background:var(--grad);display:inline-block}
+h1.buyuk{font-size:31px;font-weight:750;letter-spacing:-.025em}
+.ara{background:var(--card);border:1px solid var(--line);border-radius:12px;height:40px;box-shadow:var(--shadow)}
+.ara:focus-within{border-color:var(--accent-2);box-shadow:0 0 0 3px var(--accent-soft)}
+.cip{border-color:var(--line);font-weight:500;color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.04);transition:background .15s,color .15s}
+.cip.on{background:var(--grad);border-color:transparent;color:#fff}
+/* özet paneli */
+.istat{gap:0;margin-top:12px;border-radius:18px;padding:6px;background:linear-gradient(135deg,#4f78cf 0%,#2f5296 55%,#22407a 100%);box-shadow:var(--shadow-2)}
+.istat button{background:transparent;border:0;box-shadow:none;border-radius:13px;padding:10px 2px 9px;color:#fff;position:relative}
+.istat button+button::before{content:"";position:absolute;left:0;top:22%;bottom:22%;width:1px;background:rgba(255,255,255,.22)}
+.istat b{font-size:22px;font-weight:750;letter-spacing:-.02em}
+.istat span{color:rgba(255,255,255,.82);font-size:11px}
+.istat button.on{outline:0;background:rgba(255,255,255,.2)}
+.istat button.on::before,.istat button.on+button::before{opacity:0}
+/* lejant */
+.lejant{margin:12px 2px 0;gap:6px}
+.lejant span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 9px 3px 7px;font-weight:500}
+.lejant i{width:9px;height:9px;border-radius:50%}
+/* kartlar: renk şeridi köşeleri bozmadan içten */
+.kart{border-radius:16px;border:1px solid var(--line)}
+.kart.isl{border-color:color-mix(in srgb,var(--line) 70%,transparent)}
+.kart.gr-buyil{border-left:0;box-shadow:inset 4px 0 0 var(--g1),var(--shadow)}
+.kart.gr-once{border-left:0;box-shadow:inset 4px 0 0 var(--g2),var(--shadow)}
+.kart.gr-ister{border-left:0;box-shadow:inset 4px 0 0 var(--g3),var(--shadow)}
+.kart.gr-fesih{border-left:0;box-shadow:inset 4px 0 0 var(--g4),var(--shadow)}
+.ogr.gr-buyil,.ogr.gr-fesih,.ogr.gr-once{border-left:0}
+.ogr.gr-buyil{box-shadow:inset 4px 0 0 var(--g1)}.ogr.gr-fesih{box-shadow:inset 4px 0 0 var(--g4)}.ogr.gr-once{box-shadow:inset 4px 0 0 var(--g2)}
+.isl{padding:13px 12px 13px 16px;transition:transform .12s}
+.isl:active{transform:scale(.985)}
+.isl .ad{font-weight:650;font-size:16.5px;letter-spacing:-.01em}
+.isl .koet{top:9px;right:12px;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:1px 8px;border-radius:999px;font-size:11px}
+.isl.koordlu{padding-top:28px}
+.rz{font-size:11.5px;padding:2.5px 8px;letter-spacing:0}
+.rz.koyu{background:var(--bad-strong);color:#fff}
+.yildiz,.kbtn.yildizbtn.on{color:var(--yildiz)}
+.yuv{width:42px;height:42px;background:var(--accent-soft);color:var(--accent);transition:transform .12s}
+.yuv:active{transform:scale(.92)}
+.yuv.wa{background:var(--wa-soft)}
+.grup{font-size:12px;font-weight:650;letter-spacing:.06em}
+/* düğmeler */
+.btn{border-radius:13px}
+.btn.pri,.eylem .ana{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(47,82,150,.25)}
+.seg button.on{background:var(--grad);color:#fff}
+.eylem button,.eylem a{border-radius:16px;border:1px solid var(--line);font-weight:600}
+.baslik h2{font-weight:750;letter-spacing:-.02em}
+.satirlar.kart,.form.kart{border-radius:16px}
+.fab{background:var(--grad);color:#fff;box-shadow:var(--shadow-2);transition:transform .12s}
+.fab:active{transform:scale(.93)}
+/* alt sekmeler */
+.tab{padding-top:7px}
+.tab a{gap:3px;font-weight:600;font-size:10.5px}
+.tab a svg{width:24px;height:24px;padding:3px 0;box-sizing:content-box;width:46px;border-radius:999px;transition:background .15s}
+.tab a.on svg{background:var(--accent-soft)}
+.sheet{border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(16,24,40,.12)}
+.toast{background:#1d2433;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.bos.kart{padding:34px 20px}
+@media (prefers-color-scheme:dark){
+  .istat{background:linear-gradient(135deg,#2b4a8c 0%,#1f3a70 60%,#182c55 100%)}
+  .cip.on,.btn.pri,.eylem .ana,.seg button.on,.fab{color:#fff}
+  .isl .koet{color:var(--accent)}
+}
 </style>
 </head>
 <body>
@@ -616,7 +683,7 @@ function islListe(ana, ust) {
     oninput: e => { F.q = e.target.value; fKaydet(); listeCiz(); } });
   const ciplar = h('div', { class: 'ciplar' });
   const istat = h('div', { class: 'istat' });
-  ust.append(h('h1', { class: 'buyuk' }, 'İşletmeler'), h('label', { class: 'ara' }, ik('ara'), ara), ciplar);
+  ust.append(h('div', { class: 'ustyazi' }, h('i'), `Koordinatörlük · ${D.ayar.yil}`), h('h1', { class: 'buyuk' }, 'İşletmeler'), h('label', { class: 'ara' }, ik('ara'), ara), ciplar);
   const sayac = h('div', { class: 'say' }), liste = h('div', { class: 'liste' });
   ana.append(istat, D.isletmeler.length ? lejant() : null, sayac, liste);
   document.body.append(h('button', { class: 'fab', 'aria-label': 'Yeni işletme', onclick: () => git('#/i/yeni'), html: IK.arti }));
@@ -700,7 +767,7 @@ function islKart(x) {
       h('div', { class: 'rozetler' }, rz)),
     h('div', { class: 'hizli', onclick: e => e.stopPropagation() },
       tl ? h('a', { class: 'yuv', href: tl, 'aria-label': 'Ara', html: IK.tel, style: { color: 'var(--accent)' } }) : null,
-      c ? h('button', { class: 'yuv', 'aria-label': 'WhatsApp', html: IK.wa, onclick: () => waAc(c) }) : null));
+      c ? h('button', { class: 'yuv wa', 'aria-label': 'WhatsApp', html: IK.wa, onclick: () => waAc(c) }) : null));
   uzunBasma(kart, () => yildizDegistir(x)); // karta basılı tutunca öncelik (★) açılır/kapanır
   return kart;
 }
@@ -827,7 +894,7 @@ function islDetay(ana, ust, x) {
     h('button', { class: (haritaLink(x) ? '' : 'pasif'), onclick: () => haritaSheet(x) }, ik('harita'), 'Harita'),
     h('button', { class: 'ana', onclick: () => gonderSheet(x) }, ik('gonder'), 'Gönder')));
   const st = (e, d) => d ? h('div', { class: 'st' }, h('div', { class: 'e' }, e), h('div', { class: 'd' }, d)) : null;
-  const telSatir = t => { const l = telLink(t), cc = cep(t); return h('span', {}, l ? h('a', { href: l }, t) : t, cc ? h('button', { class: 'yuv', style: { width: '28px', height: '28px', display: 'inline-grid', marginLeft: '8px', verticalAlign: 'middle' }, html: IK.wa, onclick: () => waAc(cc) }) : null); };
+  const telSatir = t => { const l = telLink(t), cc = cep(t); return h('span', {}, l ? h('a', { href: l }, t) : t, cc ? h('button', { class: 'yuv wa', style: { width: '28px', height: '28px', display: 'inline-grid', marginLeft: '8px', verticalAlign: 'middle' }, html: IK.wa, onclick: () => waAc(cc) }) : null); };
   ana.append(h('div', { class: 'grup' }, 'İletişim'), h('div', { class: 'kart satirlar' },
     st('Yetkili', x.yetkili), st('Telefon', x.tel ? telSatir(x.tel) : null), st('2. telefon', x.tel2 ? telSatir(x.tel2) : null),
     st('E-posta', x.eposta ? h('a', { href: 'mailto:' + x.eposta }, x.eposta) : null),
