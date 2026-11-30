@@ -590,6 +590,7 @@ function uygunMu(x, haric) {
     const d = ogrDurum(x);
     if (F.ogr === 'buyil' && d !== 'buyil') return false;
     if (F.ogr === 'calisti' && d === 'hic') return false;
+    if (F.ogr === 'once' && !oncedenCalisti(x)) return false;
     if (F.ogr === 'hic' && d !== 'hic') return false;
     if (F.ogr === 'fesih' && !islYer(x.id).some(y => y.durum === 'fesih')) return false;
   }
@@ -618,14 +619,21 @@ const HIZLI = {
   istedi: ['Stajyer istiyor', 'tur', 'istedi'], dolu: ['İstiyor ama dolu', 'tur', 'dolu'], bos: ['İsteyip öğrencimiz olmayan', 'tur', 'bos'],
   kiz: ['Kız alır', 'cins', 'kiz'], erkek: ['Erkek alır', 'cins', 'erkek'],
   usta: ['Usta öğretici var', 'usta', 'var'], ustayok: ['Usta öğretici yok', 'usta', 'yok'], ustabil: ['Usta öğr. belirsiz', 'usta', 'bilinmiyor'],
-  buyil: [null, 'ogr', 'buyil'], calisti: ['Öğrencimiz çalıştı', 'ogr', 'calisti'],
+  buyil: [null, 'ogr', 'buyil'], once: ['↺ Önceden çalıştı', 'ogr', 'once'], calisti: ['Öğrencimiz çalıştı', 'ogr', 'calisti'],
   mesem: ['MESEM', 'ogrTur', 'mesem'], orgun: ['Örgün', 'ogrTur', 'orgun'], fesih: ['Fesih olan', 'ogr', 'fesih'], pasif: ['Pasif', 'durum', 'pasif']
 };
-const HIZLI_VARSAYILAN = ['yildiz', 'istedi', 'kiz', 'erkek', 'usta', 'ustayok', 'buyil', 'mesem', 'orgun', 'fesih', 'dolu'];
+// geçmiş yıllarda (aktif yıl dışında) öğrencimiz çalışmış mı — kartlardaki "↺ Önceden çalıştı" notuyla aynı ölçüt
+const oncedenCalisti = x => !!x.oncekiOgr || islYer(x.id).some(y => y.yil !== D.ayar.yil);
+const HIZLI_VARSAYILAN = ['yildiz', 'istedi', 'kiz', 'erkek', 'usta', 'ustayok', 'buyil', 'once', 'mesem', 'orgun', 'fesih', 'dolu'];
 const hizliAd = k => HIZLI[k][0] || `${D.ayar.yil.slice(2, 4)}-${D.ayar.yil.slice(7)} öğrencimiz var`;
 function hizliSira() { // [{k, acik}] — kayıtlı sıra + sonradan eklenen çipler
   const S = Array.isArray(D.ayar.cipSira) ? D.ayar.cipSira.filter(k => HIZLI[k]) : HIZLI_VARSAYILAN.concat(Object.keys(HIZLI).filter(k => !HIZLI_VARSAYILAN.includes(k)));
-  const tum = S.concat(Object.keys(HIZLI).filter(k => !S.includes(k)));
+  // sonradan eklenen çip, kayıtlı sırada varsayılan komşusunun hemen arkasına girer (en sonda kaybolmasın)
+  const tum = S.slice();
+  Object.keys(HIZLI).filter(k => !tum.includes(k)).forEach(k => {
+    const i = HIZLI_VARSAYILAN.indexOf(k), onceki = i > 0 ? tum.indexOf(HIZLI_VARSAYILAN[i - 1]) : -1;
+    onceki >= 0 ? tum.splice(onceki + 1, 0, k) : tum.push(k);
+  });
   const kapali = new Set(Array.isArray(D.ayar.cipKapali) ? D.ayar.cipKapali : Object.keys(HIZLI).filter(k => !HIZLI_VARSAYILAN.includes(k)));
   return tum.map(k => ({ k, acik: !kapali.has(k) }));
 }
@@ -764,7 +772,7 @@ function islKart(x) {
   if (x.cinsiyet) rz.push(h('span', { class: 'rz info' }, CINS[x.cinsiyet]));
   yer.forEach(y => rz.push(h('span', { class: 'rz ' + (y.durum === 'fesih' ? 'bad' : 'ok') }, `${y.tur ? TUR[y.tur] + ': ' : ''}${y.ogrenci || 'öğrenci'}${y.durum === 'fesih' ? ' (fesih)' : ''}`)));
   // geçmiş yıllar: isim yok, yalnızca kısa not (kart kalabalıklaşmasın)
-  if (x.oncekiOgr || islYer(x.id).some(y => y.yil !== D.ayar.yil)) rz.push(h('span', { class: 'rz gecmis' }, '↺ Önceden çalıştı'));
+  if (oncedenCalisti(x)) rz.push(h('span', { class: 'rz gecmis' }, '↺ Önceden çalıştı'));
   if ((x.durum || 'aktif') !== 'aktif') rz.push(h('span', { class: 'rz' }, DURUM[x.durum]));
   const gr = islGrup(x);
   const koordlar = [...new Set(yer.filter(y => y.durum !== 'fesih').map(y => y.koord).filter(Boolean))];
@@ -802,7 +810,7 @@ function filtreSheet() {
         sel('Semt', 'semt', deg('semt', 'semt').map(v => [v, v === '∅' ? '(boş)' : v])),
         sel('İstediği stajyer', 'cins', [['kiz', 'Kız alır (kız + farketmez)'], ['erkek', 'Erkek alır (erkek + farketmez)'], ['yalniz-kiz', 'Yalnız kız'], ['yalniz-erkek', 'Yalnız erkek'], ['bos', 'Belirtilmemiş']]),
         sel('Usta öğretici belgesi', 'usta', Object.entries(USTA)),
-        sel('Öğrencilerimiz', 'ogr', [['buyil', `${D.ayar.yil}'de öğrencimiz var`], ['calisti', 'Öğrencimiz çalıştı (herhangi bir yıl)'], ['hic', 'Hiç çalışmadı'], ['fesih', 'Sözleşme feshi yaşanan']]),
+        sel('Öğrencilerimiz', 'ogr', [['buyil', `${D.ayar.yil}'de öğrencimiz var`], ['once', 'Önceden (geçmiş yıllarda) çalıştı'], ['calisti', 'Öğrencimiz çalıştı (herhangi bir yıl)'], ['hic', 'Hiç çalışmadı'], ['fesih', 'Sözleşme feshi yaşanan']]),
         sel('Öğrenci türü', 'ogrTur', Object.entries(TUR)),
         sel('İşletme durumu', 'durum', Object.entries(DURUM))),
         h('div', { class: 'btnler' },
