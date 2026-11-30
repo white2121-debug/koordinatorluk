@@ -19,6 +19,7 @@
   --accent:#9e2f22;--accent-ink:#fff;--accent-soft:#f7e3df;
   --ok:#1b7f4b;--ok-soft:#dcf2e5;--bad:#b8352a;--bad-soft:#fbe2df;--warn:#9a5c00;--warn-soft:#fcefd6;--info:#2d5a8c;--info-soft:#e3ecf7;
   --wa:#1fae55;--shadow:0 1px 2px rgba(60,30,20,.06),0 2px 10px rgba(60,30,20,.05);
+  --bad-strong:#a3261c;
   --g1:#4a9f6e;--g1-bg:#f0f8f3;--g2:#6b8fbf;--g2-bg:#f1f5fb;--g3:#d0a04a;--g3-bg:#fdf8ee;--g4:#c96b60;--g4-bg:#fcf1ef;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
@@ -29,6 +30,7 @@
   --accent:#e57a68;--accent-ink:#1b0b08;--accent-soft:#3c211c;
   --ok:#5fcf91;--ok-soft:#163324;--bad:#f08a7e;--bad-soft:#3d1e1a;--warn:#e6ad55;--warn-soft:#382a12;--info:#8fb7e8;--info-soft:#1c2a3b;
   --wa:#3fd17a;--shadow:none;color-scheme:dark;
+  --bad-strong:#b8443a;
   --g1:#4fae78;--g1-bg:#18241d;--g2:#6f97cc;--g2-bg:#19202b;--g3:#cf9f4c;--g3-bg:#272116;--g4:#d47b70;--g4-bg:#2a1b19}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);overflow-x:hidden;max-width:100%}
@@ -68,6 +70,23 @@ h1.buyuk{font-size:30px;line-height:1.15;margin:4px 0 8px;letter-spacing:-.02em}
 .isl{display:flex;gap:8px;padding:12px 10px 12px 14px;align-items:center;cursor:pointer}
 .isl .g{flex:1;min-width:0}
 .isl .ad{font-weight:650;font-size:16px;line-height:1.25}
+.isl{position:relative}
+.isl .koet{position:absolute;top:8px;right:12px;font-size:11.5px;font-weight:600;color:var(--muted);max-width:44%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.isl.koordlu{padding-top:24px}
+.rz.koyu{background:var(--bad-strong);color:#fff}
+.rz.bad{font-weight:700}
+.st.tikla{cursor:pointer}
+.st.tikla .d{display:flex;align-items:center;gap:8px}
+.st.tikla .d .ic2{flex:1;min-width:0}
+.st.tikla .d b{color:var(--accent);font-weight:600}
+.secim button.secili{font-weight:700;color:var(--accent)}
+.cipsira{display:grid}
+.cipsira .sat{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 6px;border-top:.5px solid var(--line);background:var(--card)}
+.cipsira .sat:first-child{border-top:0}
+.cipsira .sat span.ad2{flex:1}
+.cipsira .tut{touch-action:none;cursor:grab;padding:8px 10px;color:var(--muted);font-size:20px;line-height:1;user-select:none;-webkit-user-select:none}
+.cipsira .sat.suruk{background:var(--accent-soft);box-shadow:0 4px 14px rgba(0,0,0,.15);position:relative;z-index:2}
+.cipsira .sat.kapali span.ad2{color:var(--muted);text-decoration:line-through}
 .isl .alt{color:var(--muted);font-size:14px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .isl.soluk{opacity:.55}
 .rozetler{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
@@ -504,7 +523,82 @@ function filtrele() {
   return D.isletmeler.filter(x => uygunMu(x)).sort((a, b) =>
     F.sira === 'za' ? sirala(b.ad, a.ad) : F.sira === 'ilce' ? (sirala(a.ilce || 'ö', b.ilce || 'ö') || sirala(a.semt || 'ö', b.semt || 'ö') || sirala(a.ad, b.ad)) : sirala(a.ad, b.ad));
 }
-function ustaRozet(u) { u = u || 'bilinmiyor'; return h('span', { class: 'rz ' + ({ var: 'ok', yok: 'bad', egitim: 'warn', bilinmiyor: '' }[u]) }, u === 'var' ? 'Usta öğretici ✓' : u === 'bilinmiyor' ? 'Usta öğr. ?' : USTA[u]); }
+function ustaRozet(u) {
+  u = u || 'bilinmiyor';
+  return h('span', { class: 'rz ' + ({ var: 'ok', yok: 'koyu', egitim: 'warn', bilinmiyor: 'bad' }[u]) },
+    { var: 'Usta öğretici ✓', yok: '! Usta öğretici yok', egitim: 'Usta öğr. eğitimde', bilinmiyor: '! Usta öğr. belirsiz' }[u]);
+}
+
+/* ---- hızlı filtre çipleri: sırası ve görünürlüğü ayarlanabilir ---- */
+const HIZLI = {
+  istedi: ['Stajyer istiyor', 'tur', 'istedi'], bos: ['İsteyip öğrencimiz olmayan', 'tur', 'bos'],
+  kiz: ['Kız alır', 'cins', 'kiz'], erkek: ['Erkek alır', 'cins', 'erkek'],
+  usta: ['Usta öğretici var', 'usta', 'var'], ustayok: ['Usta öğretici yok', 'usta', 'yok'], ustabil: ['Usta öğr. belirsiz', 'usta', 'bilinmiyor'],
+  buyil: [null, 'ogr', 'buyil'], calisti: ['Öğrencimiz çalıştı', 'ogr', 'calisti'],
+  mesem: ['MESEM', 'ogrTur', 'mesem'], orgun: ['Örgün', 'ogrTur', 'orgun'], fesih: ['Fesih olan', 'ogr', 'fesih'], pasif: ['Pasif', 'durum', 'pasif']
+};
+const HIZLI_VARSAYILAN = ['istedi', 'kiz', 'erkek', 'usta', 'ustayok', 'buyil', 'mesem', 'orgun', 'fesih'];
+const hizliAd = k => HIZLI[k][0] || `${D.ayar.yil.slice(2, 4)}-${D.ayar.yil.slice(7)} öğrencimiz var`;
+function hizliSira() { // [{k, acik}] — kayıtlı sıra + sonradan eklenen çipler
+  const S = Array.isArray(D.ayar.cipSira) ? D.ayar.cipSira.filter(k => HIZLI[k]) : HIZLI_VARSAYILAN.concat(Object.keys(HIZLI).filter(k => !HIZLI_VARSAYILAN.includes(k)));
+  const tum = S.concat(Object.keys(HIZLI).filter(k => !S.includes(k)));
+  const kapali = new Set(Array.isArray(D.ayar.cipKapali) ? D.ayar.cipKapali : Object.keys(HIZLI).filter(k => !HIZLI_VARSAYILAN.includes(k)));
+  return tum.map(k => ({ k, acik: !kapali.has(k) }));
+}
+function cipDuzenle(sonra) {
+  sheet('Hızlı filtreler', (ic, kapat) => {
+    const liste = h('div', { class: 'kart cipsira' });
+    const kaydetSira = () => {
+      const satirlar = [...liste.children];
+      D.ayar.cipSira = satirlar.map(s => s.dataset.k);
+      D.ayar.cipKapali = satirlar.filter(s => s.classList.contains('kapali')).map(s => s.dataset.k);
+      kaydet();
+    };
+    hizliSira().forEach(({ k, acik }) => {
+      const tut = h('span', { class: 'tut', 'aria-label': 'Sürükle' }, '≡');
+      const sat = h('div', { class: 'sat' + (acik ? '' : ' kapali'), 'data-k': k }, tut, h('span', { class: 'ad2' }, hizliAd(k)),
+        h('label', { class: 'sw' }, h('input', { type: 'checkbox', checked: acik, onchange: e => { sat.classList.toggle('kapali', !e.target.checked); kaydetSira(); } }), h('span')));
+      tut.addEventListener('pointerdown', e => {
+        e.preventDefault(); const pid = e.pointerId;
+        try { tut.setPointerCapture(pid); } catch (_) { }
+        sat.classList.add('suruk');
+        const tasi = ev => {
+          if (ev.pointerId !== pid) return; ev.preventDefault();
+          for (const r of liste.children) {
+            if (r === sat) continue;
+            const b = r.getBoundingClientRect();
+            if (ev.clientY > b.top && ev.clientY < b.bottom) {
+              const once = ev.clientY < b.top + b.height / 2;
+              // yalnız gerçekten yer değişecekse taşı (titremeyi önler)
+              if (once ? r.previousElementSibling !== sat : r.nextElementSibling !== sat) liste.insertBefore(sat, once ? r : r.nextSibling);
+              break;
+            }
+          }
+        };
+        const bitir = ev => {
+          if (ev.pointerId !== pid) return;
+          sat.classList.remove('suruk');
+          window.removeEventListener('pointermove', tasi); window.removeEventListener('pointerup', bitir); window.removeEventListener('pointercancel', bitir);
+          kaydetSira();
+        };
+        window.addEventListener('pointermove', tasi, { passive: false }); window.addEventListener('pointerup', bitir); window.addEventListener('pointercancel', bitir);
+      });
+      liste.append(sat);
+    });
+    ic.append(h('p', { style: { margin: '0 4px 10px', color: 'var(--muted)' } }, '≡ işaretinden tutup yukarı-aşağı sürükleyerek sırayı değiştirin. Anahtarı kapatılan filtre üst çubukta görünmez.'),
+      liste, h('div', { class: 'btnler' }, h('button', { class: 'btn pri tam', onclick: kapat }, 'Tamam'),
+        h('button', { class: 'btn tam', onclick: () => { delete D.ayar.cipSira; delete D.ayar.cipKapali; kaydet(); kapat(); } }, 'Varsayılan sıraya dön')));
+  });
+  const g = setInterval(() => { if (!document.querySelector('.sheet')) { clearInterval(g); if (sonra) sonra(); } }, 150);
+}
+function uzunBasma(el, fn) { // basılı tutunca (0,5 sn) çalışır; ardından gelen tıklamayı yutar
+  let z = null, x0 = 0, y0 = 0, oldu = false;
+  el.addEventListener('pointerdown', e => { oldu = false; x0 = e.clientX; y0 = e.clientY; z = setTimeout(() => { oldu = true; if (navigator.vibrate) navigator.vibrate(15); fn(); }, 500); });
+  el.addEventListener('pointermove', e => { if (z && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) { clearTimeout(z); z = null; } });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.addEventListener(t, () => { clearTimeout(z); z = null; }));
+  el.addEventListener('click', e => { if (oldu) { e.stopImmediatePropagation(); e.preventDefault(); oldu = false; } }, true);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
 
 function islListe(ana, ust) {
   const ara = h('input', { type: 'search', placeholder: 'İşletme, yetkili, telefon, adres, öğrenci…', value: F.q, enterkeyhint: 'search', autocomplete: 'off',
@@ -528,10 +622,15 @@ function islListe(ana, ust) {
     ciplar.innerHTML = '';
     const n = FILTRE_ALAN.filter(k => F[k]).length;
     ciplar.append(h('button', { class: 'cip fil' + (n ? ' on' : ''), onclick: filtreSheet }, ik('filtre'), n ? `Filtre (${n})` : 'Filtrele'));
-    const hz = (t, k, v) => ciplar.append(h('button', { class: 'cip' + (F[k] === v ? ' on' : ''), onclick: () => { F[k] = F[k] === v ? '' : v; fKaydet(); cipCiz(); listeCiz(); } }, t));
-    hz('Stajyer istiyor', 'tur', 'istedi'); hz('Kız alır', 'cins', 'kiz'); hz('Erkek alır', 'cins', 'erkek'); hz('Usta öğretici var', 'usta', 'var');
-    hz(`${D.ayar.yil.slice(2, 4)}-${D.ayar.yil.slice(7)} öğrencimiz var`, 'ogr', 'buyil'); hz('MESEM', 'ogrTur', 'mesem'); hz('Örgün', 'ogrTur', 'orgun'); hz('Fesih olan', 'ogr', 'fesih');
-    ciplar.append(h('button', { class: 'cip', onclick: () => { F.sira = { az: 'ilce', ilce: 'za', za: 'az' }[F.sira] || 'az'; fKaydet(); cipCiz(); listeCiz(); } }, { az: 'A → Z', za: 'Z → A', ilce: 'İlçeye göre' }[F.sira] || 'A → Z'));
+    const yenile = () => { cipCiz(); istatCiz(); listeCiz(); };
+    hizliSira().filter(c => c.acik).forEach(({ k }) => {
+      const [, fk, fv] = HIZLI[k];
+      const b = h('button', { class: 'cip' + (F[fk] === fv ? ' on' : ''), onclick: () => { F[fk] = F[fk] === fv ? '' : fv; fKaydet(); yenile(); } }, hizliAd(k));
+      uzunBasma(b, () => cipDuzenle(yenile));
+      ciplar.append(b);
+    });
+    ciplar.append(h('button', { class: 'cip', onclick: () => { F.sira = { az: 'ilce', ilce: 'za', za: 'az' }[F.sira] || 'az'; fKaydet(); cipCiz(); listeCiz(); } }, { az: 'A → Z', za: 'Z → A', ilce: 'İlçeye göre' }[F.sira] || 'A → Z'),
+      h('button', { class: 'cip', 'aria-label': 'Hızlı filtreleri düzenle', onclick: () => cipDuzenle(yenile) }, '✎ Düzenle'));
   };
   const istatCiz = () => {
     istat.innerHTML = '';
@@ -577,7 +676,9 @@ function islKart(x) {
   if (!yer.length && (islYer(x.id).length || x.oncekiOgr)) rz.push(h('span', { class: 'rz' }, 'Öğrencimiz çalıştı'));
   if ((x.durum || 'aktif') !== 'aktif') rz.push(h('span', { class: 'rz' }, DURUM[x.durum]));
   const gr = islGrup(x);
-  return h('div', { class: 'kart isl' + (gr ? ' gr-' + gr : '') + ((x.durum || 'aktif') !== 'aktif' ? ' soluk' : ''), onclick: () => git('#/i/' + x.id) },
+  const koordlar = [...new Set(yer.filter(y => y.durum !== 'fesih').map(y => y.koord).filter(Boolean))];
+  return h('div', { class: 'kart isl' + (gr ? ' gr-' + gr : '') + (koordlar.length ? ' koordlu' : '') + ((x.durum || 'aktif') !== 'aktif' ? ' soluk' : ''), onclick: () => git('#/i/' + x.id) },
+    koordlar.length ? h('div', { class: 'koet', title: 'Koordinatör öğretmen' }, '👤 ' + koordlar.join(', ')) : null,
     h('div', { class: 'g' },
       h('div', { class: 'ad' }, x.ad),
       h('div', { class: 'alt' }, [x.yetkili && x.yetkili !== x.ad ? x.yetkili : '', [x.semt, x.ilce].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || x.tel || '—'),
@@ -691,7 +792,7 @@ function islDetay(ana, ust, x) {
   const tl = telLink(x.tel), c = cep(x.tel);
   ana.append(h('div', { class: 'baslik' }, h('h2', {}, x.ad), h('div', { class: 'alt' }, [x.bolum, [x.semt, x.ilce].filter(Boolean).join(', ')].filter(Boolean).join(' · ')),
     h('div', { class: 'rozetler', style: { marginTop: '8px' } }, ustaRozet(x.usta),
-      x.istedi ? h('span', { class: 'rz acc' }, 'Stajyer istiyor') : h('span', { class: 'rz' }, 'Stajyer istemiyor / bilinmiyor'),
+      x.istedi ? h('span', { class: 'rz acc' }, 'Stajyer istiyor') : h('span', { class: 'rz' }, 'Bu yıl stajyer istemiyor'),
       x.cinsiyet ? h('span', { class: 'rz info' }, CINS[x.cinsiyet]) : null, x.potansiyel ? h('span', { class: 'rz' }, 'Potansiyel') : null,
       (x.durum || 'aktif') !== 'aktif' ? h('span', { class: 'rz bad' }, DURUM[x.durum]) : null)));
   ana.append(h('div', { class: 'eylem' },
@@ -710,11 +811,19 @@ function islDetay(ana, ust, x) {
       h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '6px' } },
         h('button', { class: 'btn kucuk', onclick: () => konumYapistir(x, ciz) }, ik('kopya', { width: '15px' }), konumVar(x) || x.konumLink ? ' Değiştir (yapıştır)' : ' Konum yapıştır'),
         h('button', { class: 'btn kucuk', style: { background: 'transparent' }, onclick: konumYardim }, 'Nasıl?')))) || h('div')));
-  ana.append(h('div', { class: 'grup' }, 'Staj bilgileri'), h('div', { class: 'kart satirlar' },
-    st('Stajyer', x.istedi ? 'İstiyor' + (x.istekYil ? ` (${x.istekYil})` : '') : 'İstemiyor / bilinmiyor'),
-    st('İstenen', [x.cinsiyet ? CINS[x.cinsiyet] : '', x.istenen].filter(Boolean).join(' – ') || null),
-    st('Usta öğretici', h('span', {}, USTA[x.usta || 'bilinmiyor'], x.ustaAd ? h('div', { class: 'muted kucukyazi' }, x.ustaAd) : null)),
-    st('Durum', DURUM[x.durum || 'aktif']), st('Notlar', x.notlar ? h('span', { style: { whiteSpace: 'pre-wrap' } }, x.notlar) : null)));
+  // dokununca açılır seçimle hemen değişen satırlar
+  const degistir = (alan, deger, mesajT) => { x[alan] = deger; kaydet(); toast(mesajT || 'Kaydedildi'); ciz(); };
+  const stSec = (e, gosterim, baslik, ops, mevcut, alan, alt) => h('div', { class: 'st tikla', onclick: () => secimSheet(baslik, ops, mevcut, v => degistir(alan, v)) },
+    h('div', { class: 'e' }, e), h('div', { class: 'd' }, h('div', { class: 'ic2' }, gosterim, alt ? h('div', { class: 'muted kucukyazi' }, alt) : null), h('span', { class: 'ok-sag', html: IK.ok })));
+  const ustaRenk = { var: 'var(--ok)', yok: 'var(--bad-strong)', egitim: 'var(--warn)', bilinmiyor: 'var(--bad)' }[x.usta || 'bilinmiyor'];
+  ana.append(h('div', { class: 'grup' }, 'Staj bilgileri', h('span', { style: { textTransform: 'none', letterSpacing: 0 } }, 'değiştirmek için dokunun')), h('div', { class: 'kart satirlar' },
+    stSec('Stajyer', h('b', {}, x.istedi ? 'İstiyor' : 'Bu yıl istemiyor'), 'Stajyer istiyor mu?', [[true, 'İstiyor'], [false, 'Bu yıl istemiyor']], !!x.istedi, 'istedi', x.istekYil ? `İstediği yıllar: ${x.istekYil}` : ''),
+    stSec('İstediği', h('b', {}, x.cinsiyet ? CINS[x.cinsiyet] : 'Belirtilmemiş'), 'İstediği stajyer', Object.entries(CINS).map(([v, t]) => [v, t]), x.cinsiyet || '', 'cinsiyet', x.istenen),
+    stSec('Usta öğretici', h('b', { style: { color: ustaRenk } }, { var: 'Belgesi VAR', yok: 'Belgesi YOK', egitim: 'Eğitime başvurdu', bilinmiyor: 'Belirsiz' }[x.usta || 'bilinmiyor']), 'Usta öğretici belgesi',
+      [['var', 'Belgesi VAR'], ['yok', 'Belgesi YOK'], ['egitim', 'Eğitime başvurdu'], ['bilinmiyor', 'Belirsiz (öğrenilecek)']], x.usta || 'bilinmiyor', 'usta', x.ustaAd),
+    stSec('Durum', h('b', {}, { aktif: 'AKTİF', pasif: 'PASİF', calisilmaz: 'Çalışılmayacak' }[x.durum || 'aktif']), 'İşletme durumu',
+      [['aktif', 'AKTİF', 'Listelerde normal görünür'], ['pasif', 'PASİF', 'Şimdilik çalışılmıyor; soluk görünür'], ['calisilmaz', 'Çalışılmayacak', 'Öğrenci yerleştirmede listelenmez']], x.durum || 'aktif', 'durum'),
+    st('Notlar', x.notlar ? h('span', { style: { whiteSpace: 'pre-wrap' } }, x.notlar) : null)));
   // öğrenciler
   const L = islYer(x.id).sort((a, b) => sirala(b.yil, a.yil) || sirala(a.ogrenci, b.ogrenci));
   ana.append(h('div', { class: 'grup' }, 'Öğrencilerimiz', h('button', { onclick: () => git('#/o/yeni/' + x.id) }, '+ Öğrenci ekle')));
@@ -723,6 +832,11 @@ function islDetay(ana, ust, x) {
   if (x.oncekiOgr) k.append(h('div', { class: 'ogr', style: { cursor: 'default' } }, h('div', { class: 'g' }, h('div', {}, x.oncekiOgr), h('div', { class: 'alt' }, 'Daha önce (yılı bilinmiyor)'))));
   if (!L.length && !x.oncekiOgr) k.append(h('div', { class: 'ogr', style: { cursor: 'default' } }, h('span', { class: 'muted' }, 'Bu işletmede henüz öğrencimiz yok.')));
   ana.append(k);
+}
+function secimSheet(baslik, ops, mevcut, cb) { // ops: [[değer, etiket, açıklama?]]
+  sheet(baslik, (ic, kapat) => ic.append(h('div', { class: 'kart secim' }, ops.map(([v, t, alt]) =>
+    h('button', { class: v === mevcut ? 'secili' : '', onclick: () => { kapat(); if (v !== mevcut) setTimeout(() => cb(v), 120); } },
+      h('div', { style: { flex: 1 } }, h('div', {}, t), alt ? h('div', { class: 'alt' }, alt) : null), v === mevcut ? h('span', {}, '✓') : null)))));
 }
 function ogrSatir(y, islGoster) {
   const x = islBul(y.isletme);
@@ -1179,15 +1293,33 @@ async function iceAktar(v) {
   let mod = 'degistir';
   if (D.isletmeler.length || D.yerlesim.length) {
     mod = await sor('Veri yükle', `Dosyada ${I.length} işletme ve ${Y.length} öğrenci kaydı var. Telefondaki mevcut ${D.isletmeler.length} işletme ne olsun?`,
-      [{ t: 'Dosyadakiyle değiştir', deger: 'degistir', sinif: 'pri' }, { t: 'Birleştir (yalnız eksikleri ekle)', deger: 'birlestir' }, { t: 'Vazgeç', deger: null }]);
+      [{ t: 'Birleştir: eksikleri ekle, boş bilgileri tamamla', deger: 'birlestir', sinif: 'pri' }, { t: 'Telefondakini sil, dosyadakiyle değiştir', deger: 'degistir', sinif: 'tehlike' }, { t: 'Vazgeç', deger: null }]);
     if (!mod) return;
   }
   if (mod === 'degistir') { D.isletmeler = I; D.yerlesim = Y; if (v.ayar) { const n = D.ayar.numaralar; D.ayar = Object.assign(D.ayar, v.ayar, { numaralar: n.length ? n : (v.ayar.numaralar || []) }); } }
   else {
-    const ids = new Set(D.isletmeler.map(x => x.id)), adlar = new Set(D.isletmeler.map(x => fold(x.ad)));
-    let e = 0; I.forEach(x => { if (!ids.has(x.id) && !adlar.has(fold(x.ad))) { D.isletmeler.push(x); e++; } });
-    const yids = new Set(D.yerlesim.map(y => y.id)); let ey = 0; Y.forEach(y => { if (!yids.has(y.id)) { D.yerlesim.push(y); ey++; } });
-    toast(`${e} işletme, ${ey} öğrenci kaydı eklendi`);
+    // aynı işletmeyi adından tanı; telefondaki dolu bilgilere dokunma, yalnız boşları dosyadan doldur
+    const ad_ = s => fold(s).replace(/[^a-z0-9]/g, '');
+    const esle = {}; let e = 0, g = 0;
+    I.forEach(x => {
+      const yerel = D.isletmeler.find(z => ad_(z.ad) === ad_(x.ad)) || D.isletmeler.find(z => z.id === x.id);
+      if (!yerel) { if (D.isletmeler.some(z => z.id === x.id)) x.id = yeniId('i'); esle[x.id] = x.id; D.isletmeler.push(x); e++; return; }
+      esle[x.id] = yerel.id; let d = false;
+      for (const [k, v] of Object.entries(x)) {
+        if (k === 'id' || v === '' || v == null || v === false) continue;
+        const bos = yerel[k] === '' || yerel[k] == null || yerel[k] === false || (k === 'usta' && yerel[k] === 'bilinmiyor');
+        if (bos) { yerel[k] = v; d = true; }
+      }
+      if (d) g++;
+    });
+    let ey = 0;
+    Y.forEach(y => {
+      y.isletme = esle[y.isletme] || y.isletme;
+      if (D.yerlesim.some(z => z.id === y.id)) return;
+      if (D.yerlesim.some(z => z.isletme === y.isletme && z.yil === y.yil && (!y.ogrenci || !z.ogrenci || fold(z.ogrenci) === fold(y.ogrenci)))) return;
+      D.yerlesim.push(y); ey++;
+    });
+    toast(`${e} işletme eklendi, ${g} işletmenin boş bilgileri tamamlandı${ey ? `, ${ey} öğrenci kaydı eklendi` : ''}`);
   }
   kaydet(); if (mod === 'degistir') toast(`${D.isletmeler.length} işletme yüklendi`);
   git('#/'); ciz();
