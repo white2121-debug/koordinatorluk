@@ -1,5 +1,5 @@
 /* Koordinatörlük – çevrimdışı önbellek. Uygulamayı güncellediğinizde SURUM değerini artırın. */
-const SURUM = 'koord-v1';
+const SURUM = 'koord-v2';
 const DOSYALAR = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

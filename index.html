@@ -323,7 +323,7 @@ function sor(baslik, mesajT, secenekler) { // secenekler: [{t, deger, sinif}]
   return new Promise(res => {
     let sonuc = null;
     const kap = sheet(baslik, (ic, kapat) => {
-      ic.append(mesajT ? h('p', { style: { margin: '0 4px 12px', color: 'var(--muted)' } }, mesajT) : null,
+      ic.append(mesajT ? h('p', { style: { margin: '0 4px 12px', color: 'var(--muted)', whiteSpace: 'pre-line', overflowWrap: 'anywhere' } }, mesajT) : null,
         h('div', { class: 'btnler' }, secenekler.map(s => h('button', { class: 'btn tam ' + (s.sinif || ''), onclick: () => { sonuc = s.deger; kapat(); } }, s.t))));
     });
     const gozle = setInterval(() => { if (!document.querySelector('.sheet')) { clearInterval(gozle); res(sonuc); } }, 120);
@@ -430,8 +430,8 @@ function islListe(ana, ust) {
     istat.remove();
     ana.append(h('div', { class: 'bos kart', style: { marginTop: '14px' } },
       h('h3', {}, 'Henüz işletme yok'),
-      h('p', {}, 'Bilgisayardan gönderdiğiniz veri dosyasını (koordinatorluk-veri.json) yükleyin ya da işletmeleri tek tek ekleyin.'),
-      h('div', { class: 'btnler' }, h('button', { class: 'btn pri tam', onclick: dosyaSec }, 'Veri dosyası yükle'), h('button', { class: 'btn tam', onclick: () => git('#/i/yeni') }, '+ İşletme ekle'))));
+      h('p', {}, 'İşletme listenizi Excel (.xlsx) dosyasından ya da yedek dosyasından yükleyin, veya işletmeleri tek tek ekleyin.'),
+      h('div', { class: 'btnler' }, h('button', { class: 'btn pri tam', onclick: dosyaSec }, 'Excel veya yedek dosyası yükle'), h('button', { class: 'btn tam', onclick: () => git('#/i/yeni') }, '+ İşletme ekle'))));
     return;
   }
   const cipCiz = () => {
@@ -801,9 +801,177 @@ function yerCsv(yil) {
   return csv(R);
 }
 function dosyaSec() {
-  const i = h('input', { type: 'file', accept: '.json,application/json,text/plain', style: { display: 'none' } });
-  i.onchange = async () => { const f = i.files[0]; i.remove(); if (!f) return; try { await iceAktar(JSON.parse(await f.text())); } catch (e) { alert('Dosya okunamadı: ' + e.message); } };
+  const i = h('input', { type: 'file', accept: '.xlsx,.csv,.json,application/json,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', style: { display: 'none' } });
+  i.onchange = async () => {
+    const f = i.files[0]; i.remove(); if (!f) return;
+    const ad = f.name.toLocaleLowerCase('tr');
+    try {
+      if (ad.endsWith('.xlsx')) await excelYukle(await xlsxTablolar(await f.arrayBuffer()), f.name);
+      else if (ad.endsWith('.csv')) await excelYukle([csvCoz(await f.text())], f.name);
+      else if (ad.endsWith('.xls')) throw new Error('Eski .xls biçimi okunamıyor. Excel’de “Farklı Kaydet → Excel Çalışma Kitabı (.xlsx)” ile kaydedip tekrar deneyin.');
+      else if (ad.endsWith('.pdf')) throw new Error('PDF’ten işletme okunamıyor. Lütfen aynı listenin Excel (.xlsx) dosyasını seçin.');
+      else await iceAktar(JSON.parse(await f.text()));
+    } catch (e) { alert('Dosya okunamadı: ' + e.message); }
+  };
   document.body.append(i); i.click();
+}
+
+/* ---- Excel (.xlsx) ve CSV'den işletme yükleme ---- */
+async function zipAc(buf) { // .xlsx bir zip arşividir; yalnız gereken dosyalar açılır
+  const u = new Uint8Array(buf), dv = new DataView(buf), td = new TextDecoder();
+  let e = -1;
+  for (let i = u.length - 22; i >= Math.max(0, u.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('Geçerli bir Excel (.xlsx) dosyası değil.');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const D_ = {};
+  for (let k = 0; k < n; k++) {
+    const yontem = dv.getUint16(p + 10, true), boy = dv.getUint32(p + 20, true), aL = dv.getUint16(p + 28, true), xL = dv.getUint16(p + 30, true), cL = dv.getUint16(p + 32, true), yer = dv.getUint32(p + 42, true);
+    D_[td.decode(u.subarray(p + 46, p + 46 + aL))] = { yontem, boy, yer }; p += 46 + aL + xL + cL;
+  }
+  return {
+    adlar: Object.keys(D_),
+    oku: async ad => {
+      const f = D_[ad]; if (!f) return null;
+      const bas = f.yer + 30 + dv.getUint16(f.yer + 26, true) + dv.getUint16(f.yer + 28, true);
+      const veri = u.subarray(bas, bas + f.boy);
+      if (f.yontem === 0) return td.decode(veri);
+      if (typeof DecompressionStream === 'undefined') throw new Error('Bu cihaz Excel dosyasını açamıyor; iPhone’un iOS sürümünü güncelleyin.');
+      return new Response(new Blob([veri]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    }
+  };
+}
+async function xlsxTablolar(buf) {
+  const z = await zipAc(buf), P = new DOMParser(), ss = [];
+  const sx = await z.oku('xl/sharedStrings.xml');
+  if (sx) for (const si of P.parseFromString(sx, 'application/xml').getElementsByTagName('si')) ss.push([...si.getElementsByTagName('t')].map(t => t.textContent).join(''));
+  const sayfalar = z.adlar.filter(a => /^xl\/worksheets\/sheet\d+\.xml$/.test(a)).sort((a, b) => parseInt(a.match(/\d+/)) - parseInt(b.match(/\d+/)));
+  if (!sayfalar.length) throw new Error('Excel dosyasında sayfa bulunamadı.');
+  const T = [];
+  for (const s of sayfalar) {
+    const doc = P.parseFromString(await z.oku(s), 'application/xml'), R = [];
+    for (const row of doc.getElementsByTagName('row')) {
+      const r = [];
+      for (const c of row.getElementsByTagName('c')) {
+        const m = (c.getAttribute('r') || '').match(/^[A-Z]+/); let i = r.length;
+        if (m) { i = 0; for (const ch of m[0]) i = i * 26 + ch.charCodeAt(0) - 64; i--; }
+        const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+        let x = '';
+        if (t === 's' && v) x = ss[+v.textContent] || '';
+        else if (t === 'inlineStr') x = [...c.getElementsByTagName('t')].map(e => e.textContent).join('');
+        else if (v) x = v.textContent;
+        while (r.length < i) r.push(''); r[i] = x;
+      }
+      R.push(r);
+    }
+    T.push(R);
+  }
+  return T;
+}
+function csvCoz(t) {
+  t = t.replace(/^﻿/, '');
+  const ilk = t.split(/\r?\n/)[0];
+  const ayr = [';', '\t', ','].map(c => [c, ilk.split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const R = []; let r = [], v = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { v += '"'; i++; } else q = false; } else v += c; }
+    else if (c === '"') q = true;
+    else if (c === ayr) { r.push(v); v = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; r.push(v); R.push(r); r = []; v = ''; }
+    else v += c;
+  }
+  if (v || r.length) { r.push(v); R.push(r); }
+  return R;
+}
+const SUTUN = [ // başlık adı (Türkçe karaktersiz, küçük harf) → alan
+  ['ad', /^(isletme|isletme adi|isletmenin adi|firma|firma adi|isyeri|isyeri adi|kurum|kurum adi)$/],
+  ['tel2', /^(2\.? ?tel(efon)?|diger tel(efon)?|ikinci tel(efon)?)$/],
+  ['tel', /^(tel|telefon|telefon no|tel no|gsm|cep|cep tel(efonu)?|iletisim)$/],
+  ['bolum', /^(bolum|sektor|alan|bolum \/ sektor)$/],
+  ['yetkili', /^(yetkili|yetkili kisi|ilgili|ilgili kisi|sorumlu)$/],
+  ['eposta', /^(e-?posta|mail|e-?mail)$/],
+  ['adres', /^(adres|acik adres|isletme adresi)$/],
+  ['ilce', /^ilce$/],
+  ['semt', /^(semt|mahalle|semt \/ mahalle)$/],
+  ['cinsiyet', /^(istenen cinsiyet|cinsiyet)$/],
+  ['istenen', /^(istenen ogrenci|istenilen ogrenci|istenen|ogrenci istegi)$/],
+  ['istedi', /^(stajyer istiyor|stajyer istedi|stajyer)$/],
+  ['ustaAd', /^(belge bilgisi|belgeli kisi|usta ogretici adi)$/],
+  ['usta', /^(usta ogretici|usta ogretici belgesi|usta ogreticilik)$/],
+  ['yillar', /^(ogrencimizin calistigi yillar|calistigi yillar)$/],
+  ['oncekiOgr', /^(daha once calisan ogrenciler|daha once calisan ogrencilerimiz)$/],
+  ['konum', /^(konum|harita)$/],
+  ['durum', /^durum$/],
+  ['notlar', /^(not|notlar|aciklama)$/]
+];
+const SUTUN_AD = { ad: 'İşletme', tel: 'Telefon', tel2: '2. telefon', bolum: 'Bölüm', yetkili: 'Yetkili', eposta: 'E-posta', adres: 'Adres', ilce: 'İlçe', semt: 'Semt', cinsiyet: 'Cinsiyet', istenen: 'İstenen öğrenci', istedi: 'Stajyer istiyor', ustaAd: 'Belge bilgisi', usta: 'Usta öğretici', yillar: 'Çalıştığı yıllar', oncekiOgr: 'Önceki öğrenciler', konum: 'Konum', durum: 'Durum', notlar: 'Notlar' };
+const VARSAYILAN_SIRA = ['ad', 'bolum', 'yetkili', 'tel', 'eposta', 'adres', 'ilce', 'semt', 'istenen', 'usta', 'ustaAd', 'yillar', 'durum', 'notlar'];
+function basliklariBul(R) {
+  for (let i = 0; i < Math.min(R.length, 15); i++) {
+    const es = {};
+    (R[i] || []).forEach((h_, j) => { const f = fold(h_).replace(/[*:]/g, '').replace(/\s+/g, ' ').trim(); const s = SUTUN.find(([k, re]) => re.test(f) && !(k in es)); if (s) es[s[0]] = j; });
+    if ('ad' in es && Object.keys(es).length >= 2) return { satir: i, es };
+  }
+  return null;
+}
+function hucreTel(v) { v = String(v || '').trim(); if (/^\d{10,11}$/.test(v)) { const d = v.length === 10 ? '0' + v : v; return d.replace(/^(\d{4})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4'); } return v; }
+function ustaCoz(v) { const f = fold(v); if (!f) return ''; if (/yok|degil/.test(f)) return 'yok'; if (/egitim|basvur/.test(f)) return 'egitim'; if (/var|evet|belgeli|✓/.test(f)) return 'var'; return 'bilinmiyor'; }
+function durumCoz(v) { const f = fold(v); if (!f) return ''; if (/calisilma/.test(f)) return 'calisilmaz'; if (/pasif/.test(f)) return 'pasif'; return 'aktif'; }
+function tabloCoz(tablolar) {
+  let R = tablolar[0], b = null;
+  for (const T of tablolar) { const x = basliklariBul(T); if (x) { R = T; b = x; break; } }
+  const es = b ? b.es : Object.fromEntries(VARSAYILAN_SIRA.map((k, i) => [k, i]));
+  const kayitlar = [];
+  R.slice(b ? b.satir + 1 : 0).forEach(r => {
+    const al = k => k in es ? String(r[es[k]] == null ? '' : r[es[k]]).trim() : '';
+    const ad = al('ad').replace(/\s+/g, ' ');
+    if (!ad || /^(isletme|toplam)/i.test(fold(ad)) && !b) return;
+    const o = { ad };
+    ['bolum', 'yetkili', 'eposta', 'adres', 'ilce', 'semt', 'istenen', 'ustaAd', 'notlar', 'oncekiOgr', 'konum'].forEach(k => { const v = al(k); if (v && v !== '-' && v !== '—') o[k] = v; });
+    ['tel', 'tel2'].forEach(k => { const v = hucreTel(al(k)); if (v && v !== '-') o[k] = v; });
+    if (al('usta')) o.usta = ustaCoz(al('usta'));
+    if (al('durum')) o.durum = durumCoz(al('durum'));
+    if (al('istedi')) o.istedi = /^(evet|var|e|x|✓|istiyor|istedi|1|true)$/.test(fold(al('istedi')));
+    if (al('cinsiyet')) { const c = cinsBul(al('cinsiyet')); if (c) o.cinsiyet = c; }
+    o.yillar = al('yillar').match(/\d{4}\s*-\s*\d{4}/g)?.map(y => y.replace(/\s/g, '')) || [];
+    kayitlar.push(o);
+  });
+  return { kayitlar, sutunlar: Object.keys(es).map(k => SUTUN_AD[k]), basliksiz: !b };
+}
+async function excelYukle(tablolar, dosyaAdi) {
+  const { kayitlar, sutunlar, basliksiz } = tabloCoz(tablolar);
+  if (!kayitlar.length) throw new Error('Dosyada işletme satırı bulunamadı. Bir sütunun başlığı “İşletme” olmalı.');
+  const ad_ = s => fold(s).replace(/[^a-z0-9]/g, '');
+  const son10 = t => telRakam(t).slice(-10);
+  const bul = r => D.isletmeler.find(x => ad_(x.ad) === ad_(r.ad)) || (r.tel && son10(r.tel).length === 10 ? D.isletmeler.find(x => [x.tel, x.tel2].some(t => son10(t) === son10(r.tel))) : null);
+  const es = kayitlar.map(r => ({ r, x: bul(r) }));
+  const yeniN = es.filter(e => !e.x).length, varN = es.length - yeniN;
+  const aciklama = `${dosyaAdi}\n${kayitlar.length} işletme okundu: ${yeniN} yeni, ${varN} tanesi zaten kayıtlı.\nOkunan sütunlar: ${sutunlar.join(', ')}.` +
+    (basliksiz ? '\n⚠︎ Başlık satırı bulunamadı; sütunlar uygulamanın Excel sırasına göre okundu.' : '') +
+    (varN ? '\n\n“Excel’dekini esas al”: kayıtlı işletmelerde Excel’deki dolu hücreler telefondakinin yerine geçer. Boş hücreler hiçbir şeyi silmez.' : '');
+  const mod = await sor('Excel’den yükle', aciklama, varN
+    ? [{ t: 'Excel’dekini esas al', deger: 'yaz', sinif: 'pri' }, { t: 'Yalnız boş bilgileri tamamla', deger: 'tamamla' }, { t: 'Vazgeç', deger: null }]
+    : [{ t: `${yeniN} işletmeyi ekle`, deger: 'yaz', sinif: 'pri' }, { t: 'Vazgeç', deger: null }]);
+  if (!mod) return;
+  let ek = 0, gun = 0, yer = 0;
+  es.forEach(({ r, x }) => {
+    const { yillar, konum, ...alan } = r;
+    if (konum) { const k = konumCoz(konum); if (k) { alan.lat = k.lat; alan.lng = k.lng; } else if (/^https?:/.test(konum)) alan.konumLink = konum; }
+    if (alan.istenen && !alan.cinsiyet) { const c = cinsBul(alan.istenen); if (c) alan.cinsiyet = c; }
+    if (!x) { x = normIsl(Object.assign({ istedi: false }, alan)); D.isletmeler.push(x); ek++; }
+    else {
+      let d = false;
+      for (const [k, v] of Object.entries(alan)) {
+        if (v === '' || v == null) continue;
+        const bos = x[k] === '' || x[k] == null || (k === 'usta' && x[k] === 'bilinmiyor') || (k === 'istedi' && !x[k]);
+        if (mod === 'yaz' ? x[k] !== v : bos) { x[k] = v; d = true; }
+      }
+      if (d) gun++;
+    }
+    yillar.forEach(y => { if (!D.yerlesim.some(z => z.isletme === x.id && z.yil === y)) { D.yerlesim.push(normYer({ yil: y, isletme: x.id })); yer++; } });
+  });
+  kaydet();
+  toast(`${ek} işletme eklendi, ${gun} güncellendi${yer ? `, ${yer} öğrenci satırı açıldı` : ''}`);
+  git('#/'); ciz();
 }
 function normIsl(x) {
   const o = Object.assign({ bolum: '', yetkili: '', tel: '', tel2: '', eposta: '', adres: '', ilce: '', semt: '', lat: null, lng: null, konumLink: '', istenen: '', istedi: false, istekYil: '', potansiyel: false, usta: 'bilinmiyor', ustaAd: '', durum: 'aktif', oncekiOgr: '', notlar: '' }, x);
@@ -854,8 +1022,9 @@ function ayarlar(ana, ust) {
     h('div', { class: 'kart secim' },
       h('button', { onclick: yedekAl }, ik('gonder', { color: 'var(--accent)' }), h('div', {}, h('div', {}, 'Yedek al'), h('div', { class: 'alt' }, gun === null ? 'Dosyalar’a, iCloud’a ya da WhatsApp’ta kendinize kaydedin' : `Son yedek: ${new Date(D.ayar.sonYedek).toLocaleDateString('tr-TR')}`))),
       h('button', { onclick: dosyaSec }, ik('paylas', { color: 'var(--accent)' }), h('div', {}, h('div', {}, 'Yedekten / dosyadan yükle'), h('div', { class: 'alt' }, 'Bu uygulamanın yedeği ya da eski Koordinatörlük sayfasının yedeği')))),
-    h('div', { class: 'grup' }, 'Excel’e aktar'),
+    h('div', { class: 'grup' }, 'Excel'),
     h('div', { class: 'kart secim' },
+      h('button', { onclick: dosyaSec }, ik('isl', { color: 'var(--accent)' }), h('div', {}, h('div', {}, 'Excel’den işletme yükle (.xlsx / .csv)'), h('div', { class: 'alt' }, 'Yeni işletmeler eklenir, kayıtlı olanların bilgileri güncellenir'))),
       h('button', { onclick: () => dosyaKaydet(`Isletmeler_${D.ayar.yil}.csv`, islCsv(), 'text/csv') }, ik('isl', { color: 'var(--accent)' }), h('div', {}, h('div', {}, 'İşletme listesi (.csv)'), h('div', { class: 'alt' }, `${D.isletmeler.length} işletme – Excel’de açılır`))),
       h('button', { onclick: () => dosyaKaydet(`Ogrenci_Isletme_${D.ayar.yil}.csv`, yerCsv(D.ayar.yil), 'text/csv') }, ik('ogr', { color: 'var(--accent)' }), h('div', {}, h('div', {}, `${D.ayar.yil} öğrenci–işletme listesi (.csv)`), h('div', { class: 'alt' }, `${D.yerlesim.filter(y => y.yil === D.ayar.yil).length} öğrenci`)))),
     h('div', { class: 'grup' }, 'Tehlikeli bölge'),
