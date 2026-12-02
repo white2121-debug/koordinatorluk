@@ -242,6 +242,18 @@ h1.buyuk{font-size:31px;font-weight:750;letter-spacing:-.025em}
 .yildiz,.kbtn.yildizbtn.on{color:var(--yildiz)}
 .rz.gecmis{background:var(--g2-bg);color:var(--g2);border:1px solid color-mix(in srgb,var(--g2) 30%,transparent)}
 .ogr.gecmisbas{background:var(--soft)}
+/* kart: öğrenci satırı + sade durum satırı */
+.ogrsat{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:14.5px;font-weight:600;min-width:0}
+.ogrsat .tt{flex:none;font-size:9.5px;font-weight:800;letter-spacing:.06em;padding:3px 6px;border-radius:6px;line-height:1}
+.tt.mesem{background:var(--warn-soft);color:var(--warn)}.tt.orgun{background:var(--info-soft);color:var(--info)}.tt.bos{background:var(--soft);color:var(--muted)}.tt.fes{background:var(--bad-soft);color:var(--bad)}
+.ogrsat .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ogrsat.fesih .n{text-decoration:line-through;color:var(--muted);font-weight:500}
+.ogrsat+.durumlar{margin-top:8px}
+.durumlar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:6px;font-size:12.5px;color:var(--muted);font-weight:500}
+.durumlar>span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.durumlar i{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.durumlar .rz{font-size:11.5px}
+.durumlar .onc{color:var(--g2);font-weight:600}
 .yuv{width:42px;height:42px;background:var(--accent-soft);color:var(--accent);transition:transform .12s}
 .yuv:active{transform:scale(.92)}
 .yuv.wa{background:var(--wa-soft)}
@@ -767,14 +779,20 @@ const kisaAd = n => { const p = String(n).trim().split(/\s+/); return p.length >
 function islKart(x) {
   const yer = islYer(x.id).filter(y => y.yil === D.ayar.yil);
   const tl = telLink(x.tel), c = cep(x.tel);
-  const rz = [ustaRozet(x.usta)];
-  if (x.istedi && (x.durum || 'aktif') === 'aktif') rz.push(h('span', { class: 'rz acc' }, 'Stajyer istiyor'));
-  if (x.dolu && (x.durum || 'aktif') === 'aktif') rz.push(h('span', { class: 'rz info' }, 'İstiyor ama dolu'));
-  if (x.cinsiyet) rz.push(h('span', { class: 'rz info' }, CINS[x.cinsiyet]));
-  yer.forEach(y => rz.push(h('span', { class: 'rz ' + (y.durum === 'fesih' ? 'bad' : 'ok') }, `${y.tur ? TUR[y.tur] + ': ' : ''}${y.ogrenci || 'öğrenci'}${y.durum === 'fesih' ? ' (fesih)' : ''}`)));
-  // geçmiş yıllar: isim yok, yalnızca kısa not (kart kalabalıklaşmasın)
-  if (oncedenCalisti(x)) rz.push(h('span', { class: 'rz gecmis' }, '↺ Önceden çalıştı'));
-  if ((x.durum || 'aktif') !== 'aktif') rz.push(h('span', { class: 'rz' }, DURUM[x.durum]));
+  // Kart düzeni (sabit sıra): ad → ilçe → bu yılın öğrencileri → tek satır durum bilgisi.
+  // Olağan bilgiler sade (renkli nokta + yazı); yalnızca uyarılar (usta yok/belirsiz) dolu etiket olarak öne çıkar.
+  const aktif = (x.durum || 'aktif') === 'aktif';
+  const ogrSat = yer.map(y => h('div', { class: 'ogrsat' + (y.durum === 'fesih' ? ' fesih' : '') },
+    h('span', { class: 'tt ' + (y.durum === 'fesih' ? 'fes' : y.tur || 'bos') }, y.durum === 'fesih' ? 'FESİH' : y.tur ? TUR[y.tur].toLocaleUpperCase('tr') : 'TÜR ?'),
+    h('span', { class: 'n' }, y.ogrenci || 'Öğrenci adı yok')));
+  const nokta = (renk, t) => h('span', {}, h('i', { style: { background: renk } }), t);
+  const u = x.usta || 'bilinmiyor';
+  const rz = [
+    u === 'var' ? nokta('var(--ok)', 'Usta öğretici') : u === 'egitim' ? nokta('var(--warn)', 'Usta eğitimde') : h('span', { class: 'rz ' + (u === 'yok' ? 'koyu' : 'bad') }, u === 'yok' ? '! Usta öğretici yok' : '! Usta belirsiz'),
+    aktif && x.istedi ? nokta('var(--accent-2)', 'Stajyer istiyor') : null,
+    aktif && x.dolu ? nokta('var(--g2)', 'Dolu') : null,
+    oncedenCalisti(x) ? h('span', { class: 'onc' }, '↺ Önceden çalıştı') : null, // geçmiş yıllar: isim yok, kısa not
+    !aktif ? nokta('var(--muted)', DURUM[x.durum]) : null];
   const gr = islGrup(x);
   const koordlar = [...new Set(yer.filter(y => y.durum !== 'fesih').map(y => y.koord).filter(Boolean))];
   const kart = h('div', { class: 'kart isl' + (gr ? ' gr-' + gr : '') + (koordlar.length ? ' koordlu' : '') + ((x.durum || 'aktif') !== 'aktif' ? ' soluk' : ''), onclick: () => git('#/i/' + x.id) },
@@ -782,7 +800,8 @@ function islKart(x) {
     h('div', { class: 'g' },
       h('div', { class: 'ad' }, x.oncelik ? h('span', { class: 'yildiz', 'aria-label': 'Öncelikli' }, '★ ') : null, x.ad),
       (x.ilce || x.semt) ? h('div', { class: 'alt' }, x.ilce || x.semt) : null, // kartta yalnızca ilçe (yoksa semt)
-      h('div', { class: 'rozetler' }, rz)),
+      ogrSat,
+      h('div', { class: 'durumlar' }, rz)),
     h('div', { class: 'hizli', onclick: e => e.stopPropagation() },
       tl ? h('a', { class: 'yuv', href: tl, 'aria-label': 'Ara', html: IK.tel, style: { color: 'var(--accent)' } }) : null,
       c ? h('button', { class: 'yuv wa', 'aria-label': 'WhatsApp', html: IK.wa, onclick: () => waAc(c) }) : null));
