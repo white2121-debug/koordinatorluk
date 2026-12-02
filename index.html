@@ -573,11 +573,18 @@ function navBar(ust, { geriT, geriHref, bas, sag }) {
 const STAJ = { istiyor: 'İstiyor', dolu: 'İstiyor ama dolu', istemiyor: 'Bu yıl istemiyor' };
 const stajDurum = x => x.istedi ? 'istiyor' : x.dolu ? 'dolu' : 'istemiyor';
 function stajAyarla(x, s) { x.istedi = s === 'istiyor'; x.dolu = s === 'dolu'; }
-const F = Object.assign({ q: '', tur: '', ilce: '', semt: '', cins: '', usta: '', ogr: '', ogrTur: '', durum: '', yildiz: '', sira: 'az' }, (() => { try { return JSON.parse(sessionStorage.getItem('filtre')) || {}; } catch (e) { return {}; } })());
+const F = Object.assign({ q: '', tur: '', ilce: '', semt: '', cins: '', usta: '', ogr: '', ogrTur: '', durum: '', yildiz: '', koord: '', sira: 'az' }, (() => { try { return JSON.parse(sessionStorage.getItem('filtre')) || {}; } catch (e) { return {}; } })());
 const fKaydet = () => sessionStorage.setItem('filtre', JSON.stringify(F));
-const FILTRE_ALAN = ['tur', 'ilce', 'semt', 'cins', 'usta', 'ogr', 'ogrTur', 'durum', 'yildiz'];
+const FILTRE_ALAN = ['tur', 'ilce', 'semt', 'cins', 'usta', 'ogr', 'ogrTur', 'durum', 'yildiz', 'koord'];
+// koordinatör öğretmenin bu yıl baktığı (feshedilmemiş öğrencisi olan) işletme mi
+const koordBakar = (x, k) => islYer(x.id).some(y => y.yil === D.ayar.yil && y.durum !== 'fesih' && y.koord === k);
+function koordListesi() { // [ [ad, işletme sayısı] ] — tanımlı öğretmenler + bu yılın kayıtlarında geçenler
+  const adlar = [...new Set([...D.ayar.koordlar, ...D.yerlesim.filter(y => y.yil === D.ayar.yil && y.durum !== 'fesih').map(y => y.koord).filter(Boolean)])].sort(sirala);
+  return adlar.map(k => [k, D.isletmeler.filter(x => koordBakar(x, k)).length]);
+}
 function uygunMu(x, haric) {
   const f = k => k !== haric && F[k];
+  if (f('koord') && !koordBakar(x, F.koord)) return false;
   if (f('ilce') && (x.ilce || '∅') !== F.ilce) return false;
   if (f('semt') && (x.semt || '∅') !== F.semt) return false;
   if (f('usta') && (x.usta || 'bilinmiyor') !== F.usta) return false;
@@ -725,9 +732,15 @@ function islListe(ana, ust) {
   }
   const cipCiz = () => {
     ciplar.innerHTML = '';
-    const n = FILTRE_ALAN.filter(k => F[k]).length;
+    const n = FILTRE_ALAN.filter(k => k !== 'koord' && F[k]).length; // öğretmen kendi çipinde görünür
     ciplar.append(h('button', { class: 'cip fil' + (n ? ' on' : ''), onclick: filtreSheet }, ik('filtre'), n ? `Filtre (${n})` : 'Filtrele'));
     const yenile = () => { cipCiz(); istatCiz(); listeCiz(); };
+    // öğretmen seçici: açılır pencereden seçilir; seçiliyken çipte öğretmenin adı yazar
+    ciplar.append(h('button', { class: 'cip' + (F.koord ? ' on' : ''), onclick: () => {
+      const L = koordListesi();
+      if (!L.length) return toast('Önce Ayarlar’dan koordinatör öğretmen ekleyin');
+      secimSheet('Koordinatör öğretmen', [['', 'Tüm işletmeler', 'Öğretmen filtresi yok'], ...L.map(([k, s]) => [k, '👤 ' + k, s ? `${D.ayar.yil}: ${s} işletme` : 'Bu yıl işletmesi yok'])], F.koord, v => { F.koord = v; fKaydet(); yenile(); scrollTo(0, 0); });
+    } }, '👤 ' + (F.koord ? kisaAd(F.koord) : 'Öğretmen') + ' ▾'));
     hizliSira().filter(c => c.acik).forEach(({ k }) => {
       const [, fk, fv] = HIZLI[k];
       const b = h('button', { class: 'cip' + (F[fk] === fv ? ' on' : ''), onclick: () => { F[fk] = F[fk] === fv ? '' : fv; fKaydet(); yenile(); } }, hizliAd(k));
