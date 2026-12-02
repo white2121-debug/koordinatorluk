@@ -594,7 +594,8 @@ function uygunMu(x, haric) {
     if (F.ogr === 'hic' && d !== 'hic') return false;
     if (F.ogr === 'fesih' && !islYer(x.id).some(y => y.durum === 'fesih')) return false;
   }
-  if (f('ogrTur') && !islYer(x.id).some(y => y.tur === F.ogrTur)) return false;
+  // Örgün/MESEM: yalnızca aktif yılda şu an çalışan (fesih/tamamlanmış olmayan) öğrencisi olan işletmeler
+  if (f('ogrTur') && !islYer(x.id).some(y => y.tur === F.ogrTur && y.yil === D.ayar.yil && (y.durum || 'devam') === 'devam')) return false;
   if (f('yildiz') && !x.oncelik) return false;
   if (haric !== 'q' && F.q) {
     const t = fold([x.ad, x.yetkili, x.tel, x.tel2, x.adres, x.ilce, x.semt, x.notlar, x.ustaAd, x.istenen, x.bolum, x.oncekiOgr, islYer(x.id).map(y => y.ogrenci).join(' ')].join(' '));
@@ -780,7 +781,7 @@ function islKart(x) {
     koordlar.length ? h('div', { class: 'koet', title: 'Koordinatör öğretmen: ' + koordlar.join(', ') }, '👤 ' + koordlar.map(kisaAd).join(', ')) : null,
     h('div', { class: 'g' },
       h('div', { class: 'ad' }, x.oncelik ? h('span', { class: 'yildiz', 'aria-label': 'Öncelikli' }, '★ ') : null, x.ad),
-      h('div', { class: 'alt' }, [x.yetkili && x.yetkili !== x.ad ? x.yetkili : '', [x.semt, x.ilce].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || x.tel || '—'),
+      (x.ilce || x.semt) ? h('div', { class: 'alt' }, x.ilce || x.semt) : null, // kartta yalnızca ilçe (yoksa semt)
       h('div', { class: 'rozetler' }, rz)),
     h('div', { class: 'hizli', onclick: e => e.stopPropagation() },
       tl ? h('a', { class: 'yuv', href: tl, 'aria-label': 'Ara', html: IK.tel, style: { color: 'var(--accent)' } }) : null,
@@ -811,7 +812,7 @@ function filtreSheet() {
         sel('İstediği stajyer', 'cins', [['kiz', 'Kız alır (kız + farketmez)'], ['erkek', 'Erkek alır (erkek + farketmez)'], ['yalniz-kiz', 'Yalnız kız'], ['yalniz-erkek', 'Yalnız erkek'], ['bos', 'Belirtilmemiş']]),
         sel('Usta öğretici belgesi', 'usta', Object.entries(USTA)),
         sel('Öğrencilerimiz', 'ogr', [['buyil', `${D.ayar.yil}'de öğrencimiz var`], ['once', 'Önceden (geçmiş yıllarda) çalıştı'], ['calisti', 'Öğrencimiz çalıştı (herhangi bir yıl)'], ['hic', 'Hiç çalışmadı'], ['fesih', 'Sözleşme feshi yaşanan']]),
-        sel('Öğrenci türü', 'ogrTur', Object.entries(TUR)),
+        sel(`Öğrenci türü (${D.ayar.yil}, devam eden)`, 'ogrTur', Object.entries(TUR)),
         sel('İşletme durumu', 'durum', Object.entries(DURUM))),
         h('div', { class: 'btnler' },
           h('button', { class: 'btn pri tam', onclick: kapat }, `${D.isletmeler.filter(x => uygunMu(x)).length} işletmeyi göster`),

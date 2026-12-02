@@ -1,5 +1,5 @@
 /* Koordinatörlük – çevrimdışı önbellek. Uygulamayı güncellediğinizde SURUM değerini artırın. */
-const SURUM = 'koord-v12';
+const SURUM = 'koord-v13';
 const DOSYALAR = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 // Kurulumda dosyalar tarayıcı önbelleği atlanarak sunucudan taze alınır (eski sürüm önbelleğe girmesin).
