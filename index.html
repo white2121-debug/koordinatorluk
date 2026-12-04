@@ -254,6 +254,20 @@ h1.buyuk{font-size:31px;font-weight:750;letter-spacing:-.025em}
 .durumlar i{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
 .durumlar .rz{font-size:11.5px}
 .durumlar .onc{color:var(--g2);font-weight:600}
+/* toplu mesaj */
+.say .mesajbtn{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--wa-soft)!important;color:#137a3c!important;font-weight:650;font-size:14px!important;padding:9px 12px!important;border-radius:12px;margin-top:4px}
+.say .mesajbtn svg,.yarim svg,.wa-btn svg{width:20px;height:20px}
+.yarim{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--wa-soft);color:#137a3c;cursor:pointer;border:1px solid color-mix(in srgb,var(--wa) 30%,transparent)}
+.ilerleme{margin:2px 2px 12px}
+.ilerleme .cubuk{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin-bottom:6px}
+.ilerleme .cubuk i{display:block;height:100%;background:var(--wa);border-radius:99px;transition:width .3s}
+.siradaki{padding:14px}
+.siradaki .ad{font-size:19px;font-weight:700;margin:2px 0}
+.btn.wa-btn{background:linear-gradient(135deg,#25d366,#1aa34a);color:#fff;box-shadow:0 4px 12px rgba(31,174,85,.3)}
+.kdurum{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:800}
+.kdurum.giden{background:var(--wa);border-color:var(--wa);color:#fff}
+.kdurum.atla{color:var(--muted)}
+@media (prefers-color-scheme:dark){.say .mesajbtn,.yarim{color:var(--wa)!important}}
 .yuv{width:42px;height:42px;background:var(--accent-soft);color:var(--accent);transition:transform .12s}
 .yuv:active{transform:scale(.92)}
 .yuv.wa{background:var(--wa-soft)}
@@ -719,7 +733,10 @@ function islListe(ana, ust) {
   const istat = h('div', { class: 'istat' });
   ust.append(h('div', { class: 'ustyazi' }, h('i'), `Koordinatörlük · ${D.ayar.yil}`), h('h1', { class: 'buyuk' }, 'İşletmeler'), h('label', { class: 'ara' }, ik('ara'), ara), ciplar);
   const sayac = h('div', { class: 'say' }), liste = h('div', { class: 'liste' });
-  ana.append(istat, D.isletmeler.length ? lejant() : null, sayac, liste);
+  const T = D.ayar.topluIs; // yarım kalan toplu mesaj varsa en üstte hatırlat
+  const yarim = T && T.ids.some(i => !T.giden.includes(i) && !T.atla.includes(i)) ? h('div', { class: 'yarim', onclick: kuyrukSheet },
+    ik('wa'), h('div', { style: { flex: 1 } }, h('b', {}, 'Yarım kalan toplu mesaj'), h('div', { class: 'kucukyazi' }, `${T.giden.length + T.atla.length} / ${T.ids.length} tamam · devam etmek için dokunun`))) : null;
+  ana.append(yarim, istat, D.isletmeler.length ? lejant() : null, sayac, liste);
   document.body.append(h('button', { class: 'fab', 'aria-label': 'Yeni işletme', onclick: () => git('#/i/yeni'), html: IK.arti }));
 
   if (!D.isletmeler.length) {
@@ -764,7 +781,8 @@ function islListe(ana, ust) {
     const nf = FILTRE_ALAN.filter(k => F[k]).length + (F.q ? 1 : 0);
     sayac.append(h('span', {}, `${L.length} / ${D.isletmeler.length} işletme`),
       nf ? h('button', { onclick: () => { FILTRE_ALAN.forEach(k => F[k] = ''); F.q = ''; ara.value = ''; fKaydet(); cipCiz(); istatCiz(); listeCiz(); } }, 'Filtreleri temizle') : null,
-      nf && L.length ? h('button', { style: { marginLeft: 'auto' }, onclick: () => topluGonder(L) }, `Bu ${L.length} işletmeyi gönder`) : null);
+      nf && L.length ? h('button', { style: { marginLeft: 'auto' }, onclick: () => topluGonder(L) }, `Bu ${L.length} işletmeyi gönder`) : null,
+      nf && L.length ? h('button', { class: 'mesajbtn', onclick: () => topluMesaj(L) }, ik('wa'), ` Bu ${L.length} işletmeye mesaj yaz`) : null);
     if (!L.length) { liste.append(h('div', { class: 'bos' }, 'Bu filtreye uyan işletme yok.')); return; }
     // tüm liste tek seferde (kesintisiz kaydırma); öncelikliler başta, ayrı başlıkla
     const yz = L.filter(x => x.oncelik), dg = L.filter(x => !x.oncelik);
@@ -885,6 +903,85 @@ function topluGonder(L) {
         h('button', { onclick: () => paylasMetin(m) }, ik('paylas', { color: 'var(--accent)' }), 'Paylaş…'),
         h('button', { onclick: () => kopyala(m) }, ik('kopya', { color: 'var(--accent)' }), 'Kopyala')),
       h('div', { class: 'onizle', style: { marginTop: '12px', maxHeight: '40vh', overflow: 'auto' } }, m));
+  });
+}
+/* ---------- toplu WhatsApp mesajı: sırayla, her mesaj tek dokunuşla ----------
+   WhatsApp otomatik toplu gönderime izin vermez; uygulama mesajı hazır açar, kullanıcı WhatsApp'ta Gönder'e basar.
+   İş D.ayar.topluIs içinde saklanır: yarıda kalırsa kaldığı yerden sürer. */
+const islCep = x => cep(x.tel) || cep(x.tel2);
+const kisiselMetin = (m, x) => m.replace(/\{ad\}/gi, x.ad || '').replace(/\{yetkili\}/gi, x.yetkili || x.ad || '');
+function topluMesaj(L) {
+  const telli = L.filter(islCep), telsiz = L.filter(x => !islCep(x));
+  if (!telli.length) return toast('Bu işletmelerin hiçbirinde cep telefonu kayıtlı değil');
+  if (!Array.isArray(D.ayar.sablonlar)) D.ayar.sablonlar = [];
+  sheet('Toplu mesaj', (ic, kapat) => {
+    const ta = h('textarea', { rows: 6, placeholder: 'Mesajınızı yazın…\nör. Merhaba {yetkili}, usta öğretici belgesi için…', style: { width: '100%', border: 0, outline: 0, background: 'transparent', fontSize: '16px', resize: 'vertical', minHeight: '130px' } });
+    const sabKutu = h('div', { class: 'ciplar', style: { flexWrap: 'wrap', paddingTop: 0 } });
+    const sabCiz = () => {
+      sabKutu.innerHTML = '';
+      D.ayar.sablonlar.forEach((s, i) => {
+        const b = h('button', { class: 'cip', onclick: () => { ta.value = s; } }, s.length > 28 ? s.slice(0, 28) + '…' : s);
+        uzunBasma(b, () => sor('Kayıtlı metin silinsin mi?', s, [{ t: 'Sil', deger: 'sil', sinif: 'tehlike' }, { t: 'Vazgeç', deger: null }]).then(v => { if (v !== 'sil') return; D.ayar.sablonlar.splice(i, 1); kaydet(); sabCiz(); }));
+        sabKutu.append(b);
+      });
+    };
+    sabCiz();
+    ic.append(
+      h('div', { class: 'bilgi', style: { marginTop: 0 } }, `${telli.length} işletmeye sırayla gönderilecek.`, telsiz.length ? ` ${telsiz.length} işletmenin cep telefonu yok, atlanacak.` : ''),
+      D.ayar.sablonlar.length ? [h('div', { class: 'grup' }, 'Kayıtlı metinler', h('span', { style: { textTransform: 'none', letterSpacing: 0 } }, 'silmek için basılı tutun')), sabKutu] : null,
+      h('div', { class: 'grup' }, 'Mesaj'),
+      h('div', { class: 'kart', style: { padding: '10px 14px' } }, ta),
+      h('div', { class: 'muted kucukyazi', style: { margin: '6px 4px 0' } }, 'Metinde {ad} yazan yere işletmenin adı, {yetkili} yazan yere yetkilinin adı gelir.'),
+      h('div', { class: 'btnler' },
+        h('button', { class: 'btn pri tam', onclick: () => {
+          const m = ta.value.trim(); if (!m) return toast('Önce mesajı yazın');
+          D.ayar.topluIs = { metin: m, ids: telli.map(x => x.id), giden: [], atla: [], tarih: new Date().toISOString() }; kaydet();
+          kapat(); setTimeout(kuyrukSheet, 280);
+        } }, ik('wa'), ' Göndermeye başla'),
+        h('button', { class: 'btn tam', onclick: () => {
+          const m = ta.value.trim(); if (!m) return toast('Önce mesajı yazın');
+          if (!D.ayar.sablonlar.includes(m)) { D.ayar.sablonlar.unshift(m); kaydet(); sabCiz(); toast('Metin kaydedildi'); }
+        } }, 'Bu metni kaydet')));
+    setTimeout(() => ta.focus(), 300);
+  });
+}
+function kuyrukSheet() {
+  const T = D.ayar.topluIs; if (!T) return;
+  sheet('Toplu mesaj', (ic, kapat) => {
+    const ciz2 = () => {
+      ic.innerHTML = '';
+      const L = T.ids.map(islBul).filter(Boolean);
+      const bitti = x => T.giden.includes(x.id) || T.atla.includes(x.id);
+      const sira = L.find(x => !bitti(x));
+      const n = T.giden.length;
+      ic.append(h('div', { class: 'ilerleme' }, h('div', { class: 'cubuk' }, h('i', { style: { width: (L.length ? Math.round(L.filter(bitti).length / L.length * 100) : 100) + '%' } })),
+        h('div', { class: 'muted kucukyazi' }, `${n} gönderildi${T.atla.length ? ` · ${T.atla.length} atlandı` : ''} · toplam ${L.length}`)));
+      if (sira) {
+        const m = kisiselMetin(T.metin, sira);
+        ic.append(h('div', { class: 'kart siradaki' },
+          h('div', { class: 'muted kucukyazi' }, `Sıradaki · ${L.filter(bitti).length + 1} / ${L.length}`),
+          h('div', { class: 'ad' }, sira.ad),
+          h('div', { class: 'muted' }, [sira.yetkili && sira.yetkili !== sira.ad ? sira.yetkili : '', sira.ilce, sira.tel].filter(Boolean).join(' · ')),
+          h('div', { class: 'onizle', style: { marginTop: '10px', maxHeight: '26vh', overflow: 'auto' } }, m),
+          h('div', { class: 'btnler' },
+            h('button', { class: 'btn tam wa-btn', onclick: () => { T.giden.push(sira.id); kaydet(); waAc(islCep(sira), m); setTimeout(ciz2, 400); } }, ik('wa'), ' WhatsApp’ta aç ve gönder'),
+            h('button', { class: 'btn tam', onclick: () => { T.atla.push(sira.id); kaydet(); ciz2(); } }, 'Bunu atla'))));
+      } else {
+        ic.append(h('div', { class: 'bos', style: { padding: '24px 10px' } }, h('h3', {}, '✓ Tamamlandı'), h('p', {}, `${n} işletmeye mesaj açıldı.`)),
+          h('div', { class: 'btnler' }, h('button', { class: 'btn pri tam', onclick: () => { delete D.ayar.topluIs; kaydet(); kapat(); ciz(); } }, 'Bitir')));
+      }
+      // tüm liste: dokunarak tek tek gönderme / geri alma
+      ic.append(h('div', { class: 'grup' }, 'Liste'), h('div', { class: 'kart secim' }, L.map(x => {
+        const d = T.giden.includes(x.id) ? 'giden' : T.atla.includes(x.id) ? 'atla' : '';
+        return h('button', { onclick: () => {
+          if (d) { T.giden = T.giden.filter(i => i !== x.id); T.atla = T.atla.filter(i => i !== x.id); kaydet(); ciz2(); return; }
+          T.giden.push(x.id); kaydet(); waAc(islCep(x), kisiselMetin(T.metin, x)); setTimeout(ciz2, 400);
+        } }, h('span', { class: 'kdurum ' + d }, d === 'giden' ? '✓' : d === 'atla' ? '–' : ''),
+          h('div', { style: { flex: 1, minWidth: 0 } }, h('div', {}, x.ad), h('div', { class: 'alt' }, d === 'giden' ? 'Gönderildi · geri almak için dokunun' : d === 'atla' ? 'Atlandı · geri almak için dokunun' : 'Göndermek için dokunun')));
+      })),
+        sira ? h('div', { class: 'btnler' }, h('button', { class: 'btn tehlike tam', onclick: () => sor('Toplu mesaj bırakılsın mı?', 'Gönderilmeyenler gönderilmeden iş kapatılır.', [{ t: 'Bırak', deger: 'evet', sinif: 'tehlike' }, { t: 'Vazgeç', deger: null }]).then(v => { if (v !== 'evet') return; delete D.ayar.topluIs; kaydet(); kapat(); ciz(); }) }, 'Toplu mesajı bırak')) : null);
+    };
+    ciz2();
   });
 }
 function numaraSheet(metin, x) {
